@@ -1,34 +1,12 @@
 
-const translations = {
-  en: {
-    greeting: "AT YOUR SERVICE, SIR.",
-    description: "Your personal intelligent assistant.",
-    placeholder: "Ask JARVIS anything...",
-    listening: "I'm listening, sir.",
-    searching: "Searching the internet...",
-    ready: "System ready, sir.",
-    noResults: "No results found, sir.",
-    searchError: "Internet search is unavailable, sir.",
-    weatherError: "Weather service is currently unavailable, sir.",
-    voiceError: "Voice recognition is unavailable in this browser.",
-    hello: "Hello, sir. How may I assist you?",
-    weather: "Please specify a city, sir."
-  },
-  hi: {
-    greeting: "मैं आपकी सेवा में हूँ, सर।",
-    description: "आपका व्यक्तिगत डिजिटल असिस्टेंट।",
-    placeholder: "JARVIS से कुछ भी पूछें...",
-    listening: "जी सर, मैं सुन रहा हूँ।",
-    searching: "इंटरनेट पर खोज रहा हूँ...",
-    ready: "सिस्टम तैयार है, सर।",
-    noResults: "कोई परिणाम नहीं मिला, सर।",
-    searchError: "इंटरनेट खोज उपलब्ध नहीं है, सर।",
-    weatherError: "मौसम सेवा अभी उपलब्ध नहीं है, सर।",
-    voiceError: "इस ब्राउज़र में वॉइस सुविधा उपलब्ध नहीं है।",
-    hello: "नमस्ते सर। मैं आपकी क्या सहायता कर सकता हूँ?",
-    weather: "कृपया शहर का नाम बताएं, सर।"
-  }
-};
+// Greeting
+if (
+  /^(hi|hii|hiii|hello|hey|hi jarvis|hello jarvis|hey jarvis)[\s!.?]*$/i.test(command) ||
+  /^(नमस्ते|नमस्कार|हेलो|हाय)[\s!.?]*$/i.test(command)
+) {
+  respond(translations[lang].hello);
+  return;
+}
 
 const $ = id => document.getElementById(id);
 
