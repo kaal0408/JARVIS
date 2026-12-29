@@ -216,3 +216,63 @@ footer {
     font-size: 19px;
   }
 }
+
+
+
+/* Better button interaction */
+button {
+  transition: 0.2s ease;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  opacity: 0.85;
+}
+
+/* Input focus effect */
+.command-box:focus-within {
+  border-color: #168de2;
+  box-shadow: 0 0 15px #168de222;
+}
+
+/* Search result links */
+.chat-item a {
+  color: #168de2;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.chat-item a:hover {
+  text-decoration: underline;
+}
+
+/* Search result descriptions */
+.chat-item p {
+  color: #68798a;
+  margin-bottom: 0;
+}
+
+/* Better mobile layout */
+@media (max-width: 600px) {
+  .command-box {
+    padding: 7px;
+    gap: 5px;
+  }
+
+  .command-box input {
+    font-size: 14px;
+    padding: 9px;
+  }
+
+  .command-box button {
+    padding: 10px;
+  }
+
+  .brand h2 {
+    font-size: 17px;
+  }
+
+  .brand small {
+    font-size: 7px;
+  }
+}
