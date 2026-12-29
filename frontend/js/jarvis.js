@@ -6,7 +6,13 @@ const translations = {
     placeholder: "Ask JARVIS anything...",
     listening: "I'm listening, sir.",
     searching: "Searching the internet...",
-    ready: "System ready, sir."
+    ready: "System ready, sir.",
+    noResults: "No results found, sir.",
+    searchError: "Internet search is unavailable, sir.",
+    weatherError: "Weather service is currently unavailable, sir.",
+    voiceError: "Voice recognition is unavailable in this browser.",
+    hello: "Hello, sir. How may I assist you?",
+    weather: "Please specify a city, sir."
   },
   hi: {
     greeting: "मैं आपकी सेवा में हूँ, सर।",
@@ -14,26 +20,48 @@ const translations = {
     placeholder: "JARVIS से कुछ भी पूछें...",
     listening: "जी सर, मैं सुन रहा हूँ।",
     searching: "इंटरनेट पर खोज रहा हूँ...",
-    ready: "सिस्टम तैयार है, सर।"
+    ready: "सिस्टम तैयार है, सर।",
+    noResults: "कोई परिणाम नहीं मिला, सर।",
+    searchError: "इंटरनेट खोज उपलब्ध नहीं है, सर।",
+    weatherError: "मौसम सेवा अभी उपलब्ध नहीं है, सर।",
+    voiceError: "इस ब्राउज़र में वॉइस सुविधा उपलब्ध नहीं है।",
+    hello: "नमस्ते सर। मैं आपकी क्या सहायता कर सकता हूँ?",
+    weather: "कृपया शहर का नाम बताएं, सर।"
   }
 };
 
 const $ = id => document.getElementById(id);
 
+function getLang() {
+  return $("language")?.value || "en";
+}
+
 function changeLanguage() {
-  const lang = $("language").value;
-  $("greeting").textContent = translations[lang].greeting;
-  $("description").textContent = translations[lang].description;
-  $("command").placeholder = translations[lang].placeholder;
+  const lang = getLang();
+
+  if ($("greeting")) {
+    $("greeting").textContent = translations[lang].greeting;
+  }
+
+  if ($("description")) {
+    $("description").textContent = translations[lang].description;
+  }
+
+  if ($("command")) {
+    $("command").placeholder = translations[lang].placeholder;
+  }
+
   document.documentElement.lang = lang;
 }
 
-function addChat(text, type = "assistant") {
+function addChat(text) {
   const element = document.createElement("div");
   element.className = "chat-item";
   element.textContent = text;
+
   $("chat").appendChild(element);
   element.scrollIntoView({ behavior: "smooth" });
+
   return element;
 }
 
@@ -44,60 +72,92 @@ async function sendCommand() {
   if (!command) return;
 
   input.value = "";
-  addChat("YOU: " + command, "user");
+
+  addChat("YOU: " + command);
 
   const lower = command.toLowerCase();
+  const lang = getLang();
 
+  // Greeting
   if (
     lower.includes("hello") ||
     lower.includes("hi jarvis") ||
     lower.includes("नमस्ते")
   ) {
-    respond(
-      $("language").value === "hi"
-        ? "नमस्ते सर। मैं आपकी क्या सहायता कर सकता हूँ?"
-        : "Hello, sir. How may I assist you?"
-    );
+    respond(translations[lang].hello);
     return;
   }
 
+  // Time
   if (
     lower.includes("time") ||
     lower.includes("समय")
   ) {
-    respond(new Date().toLocaleTimeString());
+    respond(
+      new Date().toLocaleTimeString(
+        lang === "hi" ? "hi-IN" : "en-IN"
+      )
+    );
     return;
   }
 
+  // Open YouTube
   if (
     lower.includes("open youtube") ||
     lower.includes("यूट्यूब खोलो")
   ) {
-    respond("Opening YouTube, sir.");
+    respond(
+      lang === "hi"
+        ? "यूट्यूब खोल रहा हूँ, सर।"
+        : "Opening YouTube, sir."
+    );
+
     window.open("https://www.youtube.com/", "_blank");
     return;
   }
 
+  // Open Google
   if (
     lower.includes("open google") ||
     lower.includes("गूगल खोलो")
   ) {
-    respond("Opening Google, sir.");
+    respond(
+      lang === "hi"
+        ? "गूगल खोल रहा हूँ, सर।"
+        : "Opening Google, sir."
+    );
+
     window.open("https://www.google.com/", "_blank");
     return;
   }
 
+  // Weather
   if (
     lower.includes("weather") ||
     lower.includes("मौसम")
   ) {
-    const city = "Jaipur";
-    const data = await getWeather(city);
-    respond(data);
+    const city = extractCity(command);
+
+    if (!city) {
+      respond(translations[lang].weather);
+      return;
+    }
+
+    const result = await getWeather(city);
+    respond(result);
     return;
   }
 
+  // Internet search
   await internetSearch(command);
+}
+
+function extractCity(command) {
+  const match = command.match(
+    /(?:weather\s+(?:in|of)?\s*|मौसम\s*(?:का|में|की)?\s*)(.+)/i
+  );
+
+  return match ? match[1].trim() : "Jaipur";
 }
 
 function respond(text) {
@@ -106,13 +166,13 @@ function respond(text) {
 }
 
 async function internetSearch(query) {
+  const lang = getLang();
+
   const loading = addChat(
-    translations[$("language").value].searching
+    translations[lang].searching
   );
 
   try {
-    const lang = $("language").value;
-
     const response = await fetch(
       "/api/search?q=" +
       encodeURIComponent(query) +
@@ -121,16 +181,14 @@ async function internetSearch(query) {
 
     const data = await response.json();
 
-    if (!response.ok) throw new Error(data.error);
+    if (!response.ok) {
+      throw new Error(data.error || "Search failed");
+    }
 
     loading.remove();
 
-    if (!data.results.length) {
-      respond(
-        lang === "hi"
-          ? "कोई परिणाम नहीं मिला, सर।"
-          : "No results found, sir."
-      );
+    if (!Array.isArray(data.results) || data.results.length === 0) {
+      respond(translations[lang].noResults);
       return;
     }
 
@@ -145,8 +203,21 @@ async function internetSearch(query) {
       card.className = "chat-item";
 
       const link = document.createElement("a");
-      link.textContent = item.title;
-      link.href = item.url;
+
+      link.textContent = item.title || "Search result";
+
+      try {
+        const url = new URL(item.url);
+
+        if (url.protocol !== "https:" && url.protocol !== "http:") {
+          return;
+        }
+
+        link.href = url.href;
+      } catch {
+        return;
+      }
+
       link.target = "_blank";
       link.rel = "noopener noreferrer";
 
@@ -158,11 +229,14 @@ async function internetSearch(query) {
     });
 
   } catch (error) {
-    loading.textContent = "Search unavailable: " + error.message;
+    loading.textContent = translations[lang].searchError;
+    console.error("JARVIS search error:", error);
   }
 }
 
 async function getWeather(city) {
+  const lang = getLang();
+
   try {
     const response = await fetch(
       "/api/tools/weather?city=" +
@@ -171,12 +245,19 @@ async function getWeather(city) {
 
     const data = await response.json();
 
-    if (!response.ok) throw new Error(data.error);
+    if (!response.ok) {
+      throw new Error(data.error || "Weather failed");
+    }
 
-    return `Weather in ${data.city}: ${data.current.temperature_2m}°C. Humidity: ${data.current.relative_humidity_2m}%.`;
+    if (lang === "hi") {
+      return `${data.city} का मौसम: तापमान ${data.temperature}°C है। महसूस होने वाला तापमान ${data.feelsLike}°C है। नमी ${data.humidity}% है। हवा की गति ${data.windSpeed} किमी/घंटा है।`;
+    }
 
-  } catch {
-    return "Weather service is currently unavailable.";
+    return `Weather in ${data.city}: Temperature ${data.temperature}°C. Feels like ${data.feelsLike}°C. Humidity ${data.humidity}%. Wind speed ${data.windSpeed} km/h.`;
+
+  } catch (error) {
+    console.error("Weather error:", error);
+    return translations[lang].weatherError;
   }
 }
 
@@ -185,17 +266,22 @@ function startVoice() {
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
+  const lang = getLang();
+
   if (!Speech) {
-    respond("Voice recognition is not supported in this browser.");
+    respond(translations[lang].voiceError);
     return;
   }
 
   const recognition = new Speech();
 
-  recognition.lang =
-    $("language").value === "hi"
-      ? "hi-IN"
-      : "en-US";
+  recognition.lang = lang === "hi" ? "hi-IN" : "en-US";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onstart = () => {
+    addChat(translations[lang].listening);
+  };
 
   recognition.onresult = event => {
     $("command").value =
@@ -204,24 +290,25 @@ function startVoice() {
     sendCommand();
   };
 
+  recognition.onerror = error => {
+    console.error("Voice error:", error.error);
+  };
+
   recognition.start();
 }
 
 function speak(text) {
   if (!("speechSynthesis" in window)) return;
 
-  speechSynthesis.cancel();
+  window.speechSynthesis.cancel();
 
   const voice = new SpeechSynthesisUtterance(text);
 
-  voice.lang =
-    $("language").value === "hi"
-      ? "hi-IN"
-      : "en-US";
-
+  voice.lang = getLang() === "hi" ? "hi-IN" : "en-US";
   voice.rate = 0.95;
+  voice.pitch = 0.9;
 
-  speechSynthesis.speak(voice);
+  window.speechSynthesis.speak(voice);
 }
 
 function runQuick(action) {
@@ -238,8 +325,17 @@ function runQuick(action) {
   }
 }
 
+// Language selector
+$("language").addEventListener("change", changeLanguage);
+
+// Enter key
 $("command").addEventListener("keydown", event => {
-  if (event.key === "Enter") sendCommand();
+  if (event.key === "Enter") {
+    sendCommand();
+  }
 });
 
+// Initialize
 changeLanguage();
+
+console.log("JARVIS AI initialized successfully.");
