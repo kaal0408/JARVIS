@@ -70,8 +70,8 @@ router.get("/search", async (req, res) => {
         });
 
     } catch (error) {
-        console.error("JARVIS Search Error:", error.message);
-
+        console.error("JARVIS Search Error:", error);
+        
         res.status(502).json({
             success: false,
             error: "Internet search is temporarily unavailable."
