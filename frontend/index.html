@@ -4,21 +4,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="JARVIS - Your personal intelligent assistant.">
+
   <title>JARVIS AI Assistant</title>
+
   <link rel="stylesheet" href="css/jarvis.css">
 </head>
+
 <body>
 
   <header>
     <div class="brand">
       <span class="brand-icon">◈</span>
+
       <div>
         <h2>J.A.R.V.I.S</h2>
         <small>PERSONAL INTELLIGENCE SYSTEM</small>
       </div>
     </div>
 
-    <select id="language" onchange="changeLanguage()">
+    <label for="language" class="language-label">
+      Language
+    </label>
+
+    <select id="language">
       <option value="en">English</option>
       <option value="hi">हिन्दी</option>
     </select>
@@ -38,29 +49,78 @@
       <div class="core">J</div>
     </div>
 
-    <h1 id="greeting">AT YOUR SERVICE, SIR.</h1>
+    <h1 id="greeting">
+      AT YOUR SERVICE, SIR.
+    </h1>
 
     <p id="description">
       Your personal intelligent assistant.
     </p>
 
-    <div class="chat" id="chat"></div>
+    <!-- Chat messages -->
+    <div
+      class="chat"
+      id="chat"
+      aria-live="polite"
+      aria-label="JARVIS conversation"
+    ></div>
 
+    <!-- Command input -->
     <div class="command-box">
+
       <input
+        type="text"
         id="command"
         placeholder="Ask JARVIS anything..."
         autocomplete="off"
+        aria-label="Enter your question"
       >
 
-      <button onclick="startVoice()" title="Voice">🎙</button>
-      <button onclick="sendCommand()" class="send">➤</button>
+      <button
+        type="button"
+        onclick="startVoice()"
+        title="Voice input"
+        aria-label="Start voice input"
+      >
+        🎙
+      </button>
+
+      <button
+        type="button"
+        onclick="sendCommand()"
+        class="send"
+        title="Send message"
+        aria-label="Send message"
+      >
+        ➤
+      </button>
+
     </div>
 
+    <!-- Quick actions -->
     <div class="quick-actions">
-      <button onclick="runQuick('weather')">Weather</button>
-      <button onclick="runQuick('time')">Time</button>
-      <button onclick="runQuick('search')">Internet</button>
+
+      <button
+        type="button"
+        onclick="runQuick('weather')"
+      >
+        Weather
+      </button>
+
+      <button
+        type="button"
+        onclick="runQuick('time')"
+      >
+        Time
+      </button>
+
+      <button
+        type="button"
+        onclick="runQuick('search')"
+      >
+        Internet
+      </button>
+
     </div>
 
     <footer>
@@ -70,5 +130,21 @@
   </main>
 
   <script src="js/jarvis.js"></script>
+
 </body>
 </html>
+
+
+
+// Language selector
+$("language").addEventListener("change", changeLanguage);
+
+// Enter key
+$("command").addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    sendCommand();
+  }
+});
+
+// Initialize
+changeLanguage();
