@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JARVIS AI Assistant</title>
+  <link rel="stylesheet" href="css/jarvis.css">
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-icon">◈</span>
+      <div>
+        <h2>J.A.R.V.I.S</h2>
+        <small>PERSONAL INTELLIGENCE SYSTEM</small>
+      </div>
+    </div>
+
+    <select id="language" onchange="changeLanguage()">
+      <option value="en">English</option>
+      <option value="hi">हिन्दी</option>
+    </select>
+  </header>
+
+  <main>
+
+    <div class="status">
+      <span class="dot"></span>
+      SYSTEM ONLINE
+    </div>
+
+    <div class="reactor" id="reactor">
+      <div class="ring ring-one"></div>
+      <div class="ring ring-two"></div>
+      <div class="ring ring-three"></div>
+      <div class="core">J</div>
+    </div>
+
+    <h1 id="greeting">AT YOUR SERVICE, SIR.</h1>
+
+    <p id="description">
+      Your personal intelligent assistant.
+    </p>
+
+    <div class="chat" id="chat"></div>
+
+    <div class="command-box">
+      <input
+        id="command"
+        placeholder="Ask JARVIS anything..."
+        autocomplete="off"
+      >
+
+      <button onclick="startVoice()" title="Voice">🎙</button>
+      <button onclick="sendCommand()" class="send">➤</button>
+    </div>
+
+    <div class="quick-actions">
+      <button onclick="runQuick('weather')">Weather</button>
+      <button onclick="runQuick('time')">Time</button>
+      <button onclick="runQuick('search')">Internet</button>
+    </div>
+
+    <footer>
+      JARVIS AI · ALL SYSTEMS OPERATIONAL
+    </footer>
+
+  </main>
+
+  <script src="js/jarvis.js"></script>
+</body>
+</html>
