@@ -4,6 +4,8 @@ const router = express.Router();
 // Keep successful weather responses for 10 minutes to reduce provider calls.
 const weatherCache = new Map();
 const WEATHER_CACHE_MS = 10 * 60 * 1000;
+const newsCache = new Map();
+const NEWS_CACHE_MS = 5 * 60 * 1000;
 
 function wttrCode(description) {
   const d = String(description || "").toLowerCase();
@@ -190,39 +192,49 @@ function getXMLTag(xml, tag) {
 }
 
 router.get("/news", async (req, res) => {
+  const query = String(req.query.q || "India").trim().slice(0, 150) || "India";
+  const hindi = /[\u0900-\u097F]/.test(query);
+  const cacheKey = (hindi ? "hi:" : "en:") + query.toLowerCase();
+  const cached = newsCache.get(cacheKey);
+
+  if (cached && Date.now() - cached.savedAt < NEWS_CACHE_MS) {
+    return res.json({ ...cached.data, cached: true });
+  }
+
   try {
-    const query = String(req.query.q || "India").trim().slice(0, 150);
-
-    const newsURL = new URL(
-      "https://news.google.com/rss/search"
-    );
-
+    const newsURL = new URL("https://news.google.com/rss/search");
     newsURL.search = new URLSearchParams({
       q: query,
-      hl: "en-IN",
+      hl: hindi ? "hi-IN" : "en-IN",
       gl: "IN",
-      ceid: "IN:en"
+      ceid: hindi ? "IN:hi" : "IN:en"
     });
 
-    const response = await fetch(newsURL, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 JARVIS-AI/7.2",
-        "Accept": "application/rss+xml, application/xml, text/xml"
-      },
-      signal: AbortSignal.timeout(12000)
-    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    let xml;
 
-    if (!response.ok) {
-      throw new Error("News provider returned an error.");
+    try {
+      const response = await fetch(newsURL, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 JARVIS-AI/8.0",
+          "Accept": "application/rss+xml, application/xml, text/xml"
+        },
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        throw new Error("News provider returned HTTP " + response.status);
+      }
+      xml = await response.text();
+    } finally {
+      clearTimeout(timeout);
     }
 
-    const xml = await response.text();
-
-    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)]
-      .slice(0, 7)
+    const articles = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)]
+      .slice(0, 8)
       .map(match => {
         const item = match[1];
-
         return {
           title: getXMLTag(item, "title"),
           link: getXMLTag(item, "link"),
@@ -230,19 +242,25 @@ router.get("/news", async (req, res) => {
           source: getXMLTag(item, "source")
         };
       })
-      .filter(item => item.title && item.link);
+      .filter(item => item.title && /^https?:\/\//i.test(item.link));
 
-    res.json({
+    const result = {
       success: true,
       query,
-      total: items.length,
-      articles: items,
-      source: "Google News RSS"
-    });
+      total: articles.length,
+      articles,
+      source: "Google News RSS",
+      language: hindi ? "hi" : "en"
+    };
 
+    newsCache.set(cacheKey, { savedAt: Date.now(), data: result });
+    return res.json(result);
   } catch (error) {
     console.error("News error:", error.message);
-    res.status(500).json({
+    if (cached) {
+      return res.json({ ...cached.data, cached: true, stale: true });
+    }
+    return res.status(502).json({
       success: false,
       error: "News is temporarily unavailable. Please try again."
     });
