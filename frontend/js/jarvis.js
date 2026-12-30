@@ -98,8 +98,11 @@ function escapeHTML(value) {
   })[char]);
 }
 
+// Reply in the language used in the latest user message.
+let responseLanguage = null;
+
 function currentLanguage() {
-  return $("language")?.value || data.settings.language || "en";
+  return responseLanguage || $("language")?.value || data.settings.language || "en";
 }
 
 function answer(en, hi) {
@@ -630,29 +633,29 @@ async function fetchJSON(url) {
 
 function weatherDescription(code) {
   const map = {
-    0: "Clear sky",
-    1: "Mainly clear",
-    2: "Partly cloudy",
-    3: "Overcast",
-    45: "Fog",
-    48: "Rime fog",
-    51: "Light drizzle",
-    53: "Moderate drizzle",
-    55: "Heavy drizzle",
-    61: "Slight rain",
-    63: "Moderate rain",
-    65: "Heavy rain",
-    71: "Slight snow",
-    73: "Moderate snow",
-    75: "Heavy snow",
-    80: "Rain showers",
-    81: "Moderate rain showers",
-    82: "Heavy rain showers",
-    95: "Thunderstorm",
-    96: "Thunderstorm with hail",
-    99: "Heavy thunderstorm with hail"
+    0: answer("Clear sky", "साफ़ आसमान"),
+    1: answer("Mainly clear", "मुख्यतः साफ़"),
+    2: answer("Partly cloudy", "आंशिक बादल"),
+    3: answer("Overcast", "बादल छाए हुए"),
+    45: answer("Fog", "कोहरा"),
+    48: answer("Rime fog", "पाला वाला कोहरा"),
+    51: answer("Light drizzle", "हल्की बूंदाबांदी"),
+    53: answer("Moderate drizzle", "मध्यम बूंदाबांदी"),
+    55: answer("Heavy drizzle", "तेज़ बूंदाबांदी"),
+    61: answer("Slight rain", "हल्की बारिश"),
+    63: answer("Moderate rain", "मध्यम बारिश"),
+    65: answer("Heavy rain", "तेज़ बारिश"),
+    71: answer("Slight snow", "हल्की बर्फ़बारी"),
+    73: answer("Moderate snow", "मध्यम बर्फ़बारी"),
+    75: answer("Heavy snow", "तेज़ बर्फ़बारी"),
+    80: answer("Rain showers", "बारिश की बौछारें"),
+    81: answer("Moderate rain showers", "मध्यम बारिश की बौछारें"),
+    82: answer("Heavy rain showers", "तेज़ बारिश की बौछारें"),
+    95: answer("Thunderstorm", "आंधी-तूफ़ान"),
+    96: answer("Thunderstorm with hail", "ओलों के साथ आंधी"),
+    99: answer("Heavy thunderstorm with hail", "तेज़ ओलावृष्टि के साथ तूफ़ान")
   };
-  return map[code] || "Conditions unavailable";
+  return map[code] || answer("Conditions unavailable", "मौसम की स्थिति उपलब्ध नहीं");
 }
 
 function extractWeatherCity(text) {
@@ -726,7 +729,7 @@ async function getLiveWeather(city) {
   });
 
   lines.push("");
-  lines.push("Source: Open-Meteo");
+  lines.push(answer("Source: ", "स्रोत: ") + (dataWeather.source || "Open-Meteo"));
 
   return lines.join("\n");
 }
@@ -800,6 +803,13 @@ function searchWeb(query) {
 async function localAnswer(raw) {
   const text = String(raw || "").trim();
   const lower = text.toLowerCase();
+
+  // Devanagari input gets Hindi; Latin-script input gets English.
+  responseLanguage = /[\\u0900-\\u097F]/.test(text)
+    ? "hi"
+    : /[a-z]/i.test(text)
+      ? "en"
+      : ($("language")?.value || data.settings.language || "en");
 
   if (!text) return answer("Please type something.", "कृपया कुछ लिखें।");
 
@@ -1003,6 +1013,7 @@ async function sendCommand() {
       )
     );
   } finally {
+    responseLanguage = null;
     sending = false;
     if (button) {
       button.disabled = false;
