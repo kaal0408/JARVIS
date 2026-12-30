@@ -222,6 +222,15 @@ function renderHistory() {
   `).join("") || '<p class="muted">No conversations yet.</p>';
 }
 
+function linkifyText(value) {
+  const escaped = escapeHTML(value);
+  return escaped.replace(/https?:\\/\\/[^\\s<>"']+/g, url => {
+    const cleanUrl = url.replace(/[),.!?;]+$/, "");
+    const suffix = url.slice(cleanUrl.length);
+    return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer nofollow">${cleanUrl}</a>${suffix}`;
+  });
+}
+
 function messageHTML(message) {
   const isUser = message.role === "user";
 
@@ -232,7 +241,7 @@ function messageHTML(message) {
         <div class="message-name">
           ${isUser ? "YOU" : escapeHTML(data.settings.assistantName)}
         </div>
-        <div class="message-bubble">${escapeHTML(message.text)}</div>
+        <div class="message-bubble">${linkifyText(message.text)}</div>
         ${isUser ? "" : `
           <div class="message-tools">
             <button data-speak="${escapeHTML(message.id)}">🔊 Speak</button>
@@ -805,7 +814,7 @@ async function localAnswer(raw) {
   const lower = text.toLowerCase();
 
   // Devanagari input gets Hindi; Latin-script input gets English.
-  responseLanguage = /[\\u0900-\\u097F]/.test(text)
+  responseLanguage = /[\u0900-\u097F]/.test(text)
     ? "hi"
     : /[a-z]/i.test(text)
       ? "en"
