@@ -50,7 +50,7 @@ self.addEventListener("fetch", event => {
   }
 
   // Always prefer fresh JavaScript and CSS so fixes are not hidden by an old cache.
-  const isAppCode = /\\.(js|css)$/.test(url.pathname);
+  const isAppCode = /\.(js|css)$/.test(url.pathname);
   if (isAppCode) {
     event.respondWith(
       fetch(request).then(response => {
