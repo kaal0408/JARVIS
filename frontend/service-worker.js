@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "jarvis-static-v8";
+const CACHE_NAME = "jarvis-static-v9";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -45,6 +45,24 @@ self.addEventListener("fetch", event => {
         }
         return response;
       }).catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
+
+  // Always prefer fresh JavaScript and CSS so fixes are not hidden by an old cache.
+  const isAppCode = /\\.(js|css)$/.test(url.pathname);
+  if (isAppCode) {
+    event.respondWith(
+      fetch(request).then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+        }
+        return response;
+      }).catch(() => caches.match(request).then(cached => cached || new Response("Offline", {
+        status: 503,
+        headers: { "Content-Type": "text/plain" }
+      })))
     );
     return;
   }
