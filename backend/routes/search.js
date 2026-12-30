@@ -1,6 +1,13 @@
 
+
 const express = require("express");
+
 const router = express.Router();
+
+// Detect Hindi queries
+function getWikipediaLanguage(query) {
+    return /[\u0900-\u097F]/.test(query) ? "hi" : "en";
+}
 
 // Internet search
 router.get("/search", async (req, res) => {
@@ -21,58 +28,85 @@ router.get("/search", async (req, res) => {
             });
         }
 
-        const searchURL =
-            "https://api.duckduckgo.com/?q=" +
-            encodeURIComponent(query) +
-            "&format=json&no_html=1";
-
-        const response = await fetch(searchURL);
-
-        if (!response.ok) {
-            throw new Error("Search service unavailable");
-        }
-
-        const data = await response.json();
         const results = [];
 
-        if (data.AbstractText) {
-            results.push({
-                title: data.Heading || "Search result",
-                url: data.AbstractURL || "",
-                snippet: data.AbstractText
+        // Search Wikipedia in English or Hindi
+        try {
+            const language = getWikipediaLanguage(query);
+
+            const wikiURL = new URL(
+                `https://${language}.wikipedia.org/w/api.php`
+            );
+
+            wikiURL.search = new URLSearchParams({
+                action: "query",
+                list: "search",
+                srsearch: query,
+                srlimit: "5",
+                format: "json"
+            }).toString();
+
+            const response = await fetch(wikiURL, {
+                headers: {
+                    "User-Agent": "JARVIS-AI/1.0"
+                },
+                signal: AbortSignal.timeout(8000)
             });
-        }
 
-        function collectTopics(topics) {
-            for (const item of topics || []) {
-                if (results.length >= 8) return;
+            if (response.ok) {
+                const data = await response.json();
 
-                if (item.Text && item.FirstURL) {
+                for (const item of data.query?.search || []) {
                     results.push({
-                        title: item.Text.substring(0, 100),
-                        url: item.FirstURL,
-                        snippet: item.Text
+                        title: item.title,
+                        url: `https://${language}.wikipedia.org/wiki/${encodeURIComponent(
+                            item.title.replace(/ /g, "_")
+                        )}`,
+                        snippet: item.snippet
+                            .replace(/<[^>]*>/g, ""),
+                        source: "Wikipedia"
                     });
                 }
-
-                if (item.Topics) {
-                    collectTopics(item.Topics);
-                }
             }
+        } catch (wikiError) {
+            console.error("Wikipedia Search Error:", wikiError.message);
         }
 
-        collectTopics(data.RelatedTopics);
+        // Direct full-web search options
+        const encodedQuery = encodeURIComponent(query);
 
-        res.json({
+        results.push(
+            {
+                title: "Search on Google",
+                url: `https://www.google.com/search?q=${encodedQuery}`,
+                snippet: "Find websites, news, images and more.",
+                source: "Google"
+            },
+            {
+                title: "Search on Bing",
+                url: `https://www.bing.com/search?q=${encodedQuery}`,
+                snippet: "Explore more websites and web results.",
+                source: "Bing"
+            },
+            {
+                title: "Search on DuckDuckGo",
+                url: `https://duckduckgo.com/?q=${encodedQuery}`,
+                snippet: "Search the web with DuckDuckGo.",
+                source: "DuckDuckGo"
+            }
+        );
+
+        return res.json({
             success: true,
             query: query,
-            results: results
+            results: results,
+            total: results.length
         });
 
     } catch (error) {
         console.error("JARVIS Search Error:", error);
-        
-        res.status(502).json({
+
+        return res.status(500).json({
             success: false,
             error: "Internet search is temporarily unavailable."
         });
