@@ -171,7 +171,7 @@ router.get("/weather", async (req, res) => {
 function decodeXML(value) {
   return String(value || "")
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/<[^>]*>/g, "")
+    // Decode entities before removing markup, so escaped HTML tags are removed too.
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
@@ -183,9 +183,10 @@ function decodeXML(value) {
     .replace(/&#x([0-9a-f]+);/gi, (_, n) =>
       String.fromCodePoint(parseInt(n, 16))
     )
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
-
 function getXMLTag(xml, tag) {
   const match = xml.match(
     new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">", "i")
