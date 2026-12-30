@@ -204,72 +204,97 @@ router.get("/news", async (req, res) => {
     return res.json({ ...cached.data, cached: true });
   }
 
-  try {
-    const newsURL = new URL("https://news.google.com/rss/search");
-    newsURL.search = new URLSearchParams({
-      q: query,
-      hl: hindi ? "hi-IN" : "en-IN",
-      gl: "IN",
-      ceid: hindi ? "IN:hi" : "IN:en"
-    });
+  const feeds = [
+    {
+      name: "Google News",
+      url: (() => {
+        const url = new URL("https://news.google.com/rss/search");
+        url.search = new URLSearchParams({
+          q: query,
+          hl: hindi ? "hi-IN" : "en-IN",
+          gl: "IN",
+          ceid: hindi ? "IN:hi" : "IN:en"
+        });
+        return url;
+      })()
+    },
+    {
+      name: "Bing News",
+      url: (() => {
+        const url = new URL("https://www.bing.com/news/search");
+        url.search = new URLSearchParams({ q: query, format: "rss" });
+        return url;
+      })()
+    }
+  ];
 
+  let lastError = null;
+
+  for (const feed of feeds) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
-    let xml;
+    const timeout = setTimeout(() => controller.abort(), 10000);
 
     try {
-      const response = await fetch(newsURL, {
+      const response = await fetch(feed.url, {
         headers: {
-          "User-Agent": "Mozilla/5.0 JARVIS-AI/8.0",
+          "User-Agent": "Mozilla/5.0 (compatible; JARVIS-AI/8.0)",
           "Accept": "application/rss+xml, application/xml, text/xml"
         },
         signal: controller.signal
       });
 
       if (!response.ok) {
-        throw new Error("News provider returned HTTP " + response.status);
+        throw new Error(feed.name + " returned HTTP " + response.status);
       }
-      xml = await response.text();
+
+      const xml = await response.text();
+      const articles = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)]
+        .slice(0, 8)
+        .map(match => {
+          const item = match[1];
+          return {
+            title: getXMLTag(item, "title"),
+            link: getXMLTag(item, "link"),
+            published: getXMLTag(item, "pubDate"),
+            source: getXMLTag(item, "source") || getXMLTag(item, "News:Source"),
+            summary: getXMLTag(item, "description").slice(0, 320)
+          };
+        })
+        .filter(item => item.title && /^https?:\/\//i.test(item.link));
+
+      if (!articles.length) {
+        throw new Error(feed.name + " returned no readable articles");
+      }
+
+      const result = {
+        success: true,
+        query,
+        total: articles.length,
+        articles,
+        source: feed.name + " RSS",
+        language: hindi ? "hi" : "en"
+      };
+
+      newsCache.set(cacheKey, { savedAt: Date.now(), data: result });
+      if (newsCache.size > 100) newsCache.delete(newsCache.keys().next().value);
+      return res.json(result);
+    } catch (error) {
+      lastError = error;
+      console.error("News provider failed (" + feed.name + "):", error.message);
     } finally {
       clearTimeout(timeout);
     }
-
-    const articles = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)]
-      .slice(0, 8)
-      .map(match => {
-        const item = match[1];
-        return {
-          title: getXMLTag(item, "title"),
-          link: getXMLTag(item, "link"),
-          published: getXMLTag(item, "pubDate"),
-          source: getXMLTag(item, "source"),
-          summary: getXMLTag(item, "description").slice(0, 320)
-        };
-      })
-      .filter(item => item.title && /^https?:\/\//i.test(item.link));
-
-    const result = {
-      success: true,
-      query,
-      total: articles.length,
-      articles,
-      source: "Google News RSS",
-      language: hindi ? "hi" : "en"
-    };
-
-    newsCache.set(cacheKey, { savedAt: Date.now(), data: result });
-    if (newsCache.size > 100) newsCache.delete(newsCache.keys().next().value);
-    return res.json(result);
-  } catch (error) {
-    console.error("News error:", error.message);
-    if (cached) {
-      return res.json({ ...cached.data, cached: true, stale: true });
-    }
-    return res.status(502).json({
-      success: false,
-      error: "News is temporarily unavailable. Please try again."
-    });
   }
+
+  if (cached) {
+    return res.json({ ...cached.data, cached: true, stale: true });
+  }
+
+  console.error("All news providers failed:", lastError?.message || "Unknown error");
+  return res.status(502).json({
+    success: false,
+    error: "News is temporarily unavailable from the news providers. Please try again."
+  });
 });
 
 module.exports = router;
