@@ -71,3 +71,17 @@ test("security headers are present", async () => {
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
 });
+
+test("PWA manifest and service worker are served", async () => {
+  const manifestResponse = await fetch(baseUrl + "/manifest.json");
+  const manifest = await manifestResponse.json();
+  const workerResponse = await fetch(baseUrl + "/service-worker.js");
+  const worker = await workerResponse.text();
+
+  assert.equal(manifestResponse.status, 200);
+  assert.equal(manifest.short_name, "JARVIS");
+  assert.equal(manifest.icons[0].src, "icons/jarvis-icon.svg");
+  assert.equal(workerResponse.status, 200);
+  assert.match(worker, /jarvis-static-v8/);
+  assert.match(worker, /url\.pathname\.startsWith\("\/api\/"/);
+});
