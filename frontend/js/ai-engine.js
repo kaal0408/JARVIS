@@ -3,7 +3,6 @@
 // the public WebLLM model registry only after the user presses Enable Local AI.
 "use strict";
 
-const MODEL_ID = "SmolLM2-360M-Instruct-q4f16_1-MLC";
 let engine = null;
 let loading = false;
 let lastError = "";
@@ -40,9 +39,19 @@ async function initialize() {
     if (!adapter) throw new Error("No compatible graphics adapter was found.");
 
     setStatus("Loading the local AI engine. The first download may be large...");
-    const { CreateMLCEngine } = await import("https://esm.run/@mlc-ai/web-llm");
+    const webllm = await import("https://esm.run/@mlc-ai/web-llm");
+    const availableModels = webllm.prebuiltAppConfig?.model_list || [];
+    const supportsF16 = adapter.features?.has("shader-f16");
+    const preferredModels = supportsF16
+      ? ["SmolLM2-360M-Instruct-q4f16_1-MLC", "SmolLM2-360M-Instruct-q4f32_1-MLC"]
+      : ["SmolLM2-360M-Instruct-q4f32_1-MLC", "SmolLM2-135M-Instruct-q0f32-MLC"];
+    const modelId = preferredModels.find(id =>
+      availableModels.some(model => model.model_id === id)
+    );
+    if (!modelId) throw new Error("No compatible small model is available in this WebLLM version.");
 
-    engine = await CreateMLCEngine(MODEL_ID, {
+    setStatus("Preparing " + modelId + "...");
+    engine = await webllm.CreateMLCEngine(modelId, {
       initProgressCallback: progress => {
         const text = progress?.text || "Preparing local model...";
         setStatus("Local AI: " + text);
