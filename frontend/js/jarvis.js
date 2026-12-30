@@ -44,13 +44,29 @@ function changeLanguage() {
   document.documentElement.lang = lang;
 }
 
+// CHAT MESSAGE SYSTEM
 function addChat(message) {
   const element = document.createElement("div");
-  element.className = "chat-item";
-  element.textContent = message;
+
+  if (message.startsWith("YOU: ")) {
+    element.className = "chat-item user-message";
+    element.textContent = message.replace("YOU: ", "");
+  } 
+  else if (message.startsWith("JARVIS: ")) {
+    element.className = "chat-item jarvis-message";
+    element.textContent = message.replace("JARVIS: ", "");
+  } 
+  else {
+    element.className = "chat-item";
+    element.textContent = message;
+  }
 
   $("chat").appendChild(element);
-  element.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  element.scrollIntoView({
+    behavior: "smooth",
+    block: "nearest"
+  });
 
   return element;
 }
@@ -152,8 +168,8 @@ async function internetSearch(query) {
 
     addChat(
       lang === "hi"
-        ? "सर, मुझे ये इंटरनेट परिणाम मिले हैं:"
-        : "Sir, I found these internet results:"
+        ? "JARVIS: सर, मुझे ये इंटरनेट परिणाम मिले हैं:"
+        : "JARVIS: Sir, I found these internet results:"
     );
 
     data.results.forEach(item => {
@@ -163,7 +179,7 @@ async function internetSearch(query) {
         if (!["https:", "http:"].includes(url.protocol)) return;
 
         const card = document.createElement("div");
-        card.className = "chat-item";
+        card.className = "chat-item search-result";
 
         const link = document.createElement("a");
         link.textContent = item.title || "Search result";
@@ -176,6 +192,7 @@ async function internetSearch(query) {
 
         card.append(link, description);
         $("chat").appendChild(card);
+
       } catch (error) {
         console.error("Invalid search result:", error);
       }
