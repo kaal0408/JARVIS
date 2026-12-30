@@ -225,13 +225,27 @@ function renderHistory() {
 function linkifyText(value) {
   const source = String(value || "");
   const marker = /\[\[JARVIS_LINK\|([^\]|]+)\|([^\]]+)\]\]/g;
+
+  // Linkify ordinary text only. Never run URL replacement over generated
+  // anchor HTML, otherwise it nests anchors inside href attributes.
+  function linkifyPlainText(text) {
+    const escaped = escapeHTML(text);
+    return escaped.replace(/https?:\/\/[^\s<>\"']+/g, url => {
+      const cleanUrl = url.replace(/[),.!?;]+$/, "");
+      const suffix = url.slice(cleanUrl.length);
+      return '<a href="' + cleanUrl +
+        '" target="_blank" rel="noopener noreferrer nofollow">Open link ↗</a>' + suffix;
+    });
+  }
+
   let output = "";
   let lastIndex = 0;
   let match;
 
   while ((match = marker.exec(source)) !== null) {
-    output += escapeHTML(source.slice(lastIndex, match.index));
-    const label = match[1];
+    output += linkifyPlainText(source.slice(lastIndex, match.index));
+
+    const label = match[1].trim();
     const rawUrl = match[2].trim();
 
     try {
@@ -246,16 +260,12 @@ function linkifyText(value) {
     } catch {
       output += escapeHTML(label);
     }
+
     lastIndex = marker.lastIndex;
   }
 
-  output += escapeHTML(source.slice(lastIndex));
-  return output.replace(/https?:\/\/[^\s<>"']+/g, url => {
-    const cleanUrl = url.replace(/[),.!?;]+$/, "");
-    const suffix = url.slice(cleanUrl.length);
-    return '<a href="' + cleanUrl +
-      '" target="_blank" rel="noopener noreferrer nofollow">Open link ↗</a>' + suffix;
-  });
+  output += linkifyPlainText(source.slice(lastIndex));
+  return output;
 }
 function messageHTML(message) {
   const isUser = message.role === "user";
