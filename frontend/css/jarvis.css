@@ -225,3 +225,15 @@ body.dark .message-bubble { background: #252a39; }
   .list-heading { align-items: flex-start; flex-direction: column; }
   .search-input { max-width: none; }
 }
+
+
+/* JARVIS 8.0: accessible links in assistant messages */
+.message-bubble a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.message-bubble a:hover {
+  color: var(--primary-hover);
+}
