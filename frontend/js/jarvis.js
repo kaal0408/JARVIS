@@ -223,14 +223,40 @@ function renderHistory() {
 }
 
 function linkifyText(value) {
-  const escaped = escapeHTML(value);
-  return escaped.replace(/https?:\/\/[^\s<>"']+/g, url => {
+  const source = String(value || "");
+  const marker = /\[\[JARVIS_LINK\|([^\]|]+)\|([^\]]+)\]\]/g;
+  let output = "";
+  let lastIndex = 0;
+  let match;
+
+  while ((match = marker.exec(source)) !== null) {
+    output += escapeHTML(source.slice(lastIndex, match.index));
+    const label = match[1];
+    const rawUrl = match[2].trim();
+
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        output += '<a href="' + escapeHTML(parsed.href) +
+          '" target="_blank" rel="noopener noreferrer nofollow">' +
+          escapeHTML(label) + '</a>';
+      } else {
+        output += escapeHTML(label);
+      }
+    } catch {
+      output += escapeHTML(label);
+    }
+    lastIndex = marker.lastIndex;
+  }
+
+  output += escapeHTML(source.slice(lastIndex));
+  return output.replace(/https?:\/\/[^\s<>"']+/g, url => {
     const cleanUrl = url.replace(/[),.!?;]+$/, "");
     const suffix = url.slice(cleanUrl.length);
-    return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer nofollow" aria-label="Open link">Open link ↗</a>${suffix}`;
+    return '<a href="' + cleanUrl +
+      '" target="_blank" rel="noopener noreferrer nofollow">Open link ↗</a>' + suffix;
   });
 }
-
 function messageHTML(message) {
   const isUser = message.role === "user";
 
@@ -792,14 +818,19 @@ async function getLiveNews(query) {
 
   articles.forEach((article, index) => {
     lines.push(`${index + 1}. ${article.title}`);
-    if (article.source) lines.push("   " + answer("Source: ", "स्रोत: ") + article.source);
-    if (article.summary) lines.push("   " + article.summary);
+    if (article.source && article.link) {
+      lines.push("   " + answer("Source: ", "स्रोत: ") +
+        "[[JARVIS_LINK|" + article.source + "|" + article.link + "]]");
+    } else if (article.link) {
+      lines.push("   " + answer("Source: ", "स्रोत: ") +
+        "[[JARVIS_LINK|Open article|" + article.link + "]]");
+    } else if (article.source) {
+      lines.push("   " + answer("Source: ", "स्रोत: ") + article.source);
+    }
     if (article.published) lines.push("   " + article.published);
-    if (article.link) lines.push("   " + article.link);
     lines.push("");
   });
 
-  lines.push(answer("Source: Google News RSS", "स्रोत: Google News RSS"));
   return lines.join("\n");
 }
 
