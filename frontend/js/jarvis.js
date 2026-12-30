@@ -703,7 +703,21 @@ async function getLiveWeather(city) {
   const c = dataWeather.current || {};
   const d = dataWeather.daily || {};
   const place = dataWeather.location || {};
-  const location = [place.name, place.country].filter(Boolean).join(", ");
+  const hindiLocations = {
+    "Bhopal": "भोपाल", "Jaipur": "जयपुर", "Delhi": "दिल्ली",
+    "New Delhi": "नई दिल्ली", "Mumbai": "मुंबई", "Pune": "पुणे",
+    "Nagpur": "नागपुर", "Indore": "इंदौर", "Lucknow": "लखनऊ",
+    "Kolkata": "कोलकाता", "Chennai": "चेन्नई", "Bengaluru": "बेंगलुरु",
+    "Hyderabad": "हैदराबाद", "Ahmedabad": "अहमदाबाद", "Jodhpur": "जोधपुर",
+    "Udaipur": "उदयपुर", "Ajmer": "अजमेर", "Kota": "कोटा"
+  };
+  const displayName = currentLanguage() === "hi"
+    ? (hindiLocations[place.name] || place.name || "")
+    : (place.name || "");
+  const displayCountry = currentLanguage() === "hi" && place.country === "India"
+    ? "भारत"
+    : (place.country || "");
+  const location = [displayName, displayCountry].filter(Boolean).join(", ");
 
   const lines = [
     "🌤️ " + answer("Weather report: ", "मौसम रिपोर्ट: ") + location,
@@ -778,13 +792,14 @@ async function getLiveNews(query) {
 
   articles.forEach((article, index) => {
     lines.push(`${index + 1}. ${article.title}`);
-    if (article.source) lines.push("   Source: " + article.source);
+    if (article.source) lines.push("   " + answer("Source: ", "स्रोत: ") + article.source);
+    if (article.summary) lines.push("   " + article.summary);
     if (article.published) lines.push("   " + article.published);
     if (article.link) lines.push("   " + article.link);
     lines.push("");
   });
 
-  lines.push("Source: Google News RSS");
+  lines.push(answer("Source: Google News RSS", "स्रोत: Google News RSS"));
   return lines.join("\n");
 }
 
