@@ -658,19 +658,22 @@ function weatherDescription(code) {
 function extractWeatherCity(text) {
   let city = String(text || "").trim();
 
-  city = city
-    .replace(/^(please\s+)?(tell me\s+)?(what is\s+)?(the\s+)?/i, "")
-    .replace(/^(weather|forecast)\s*/i, "")
-    .replace(/^(in|for|of)\s+/i, "")
-    .replace(/^(मौसम)\s*/i, "")
-    .replace(/^(का|की|में)\s*/i, "")
-    .replace(/\b(today|tomorrow|now|right now|forecast)\b/gi, "")
-    .trim();
+  
 
-  if (/^(weather|forecast|today|tomorrow|now|मौसम)?$/i.test(city)) {
-    return "";
-  }
-  return city;
+city = city
+  .replace(/^(please\s+)?(tell me\s+)?(what is\s+)?(the\s+)?/i, "")
+  .replace(/^(weather|whether|wheather|forecast)\s*/i, "")
+  .replace(/^(in|for|of)\s+/i, "")
+  .replace(/^(मौसम)\s*/i, "")
+  .replace(/^(का|की|में)\s*/i, "")
+  .replace(/\b(today|tomorrow|now|right now|forecast)\b/gi, "")
+  .trim();
+
+if (/^(weather|whether|wheather|forecast|today|tomorrow|now|मौसम)?$/i.test(city)) {
+  return "";
+}
+
+return city;
 }
 
 async function getLiveWeather(city) {
