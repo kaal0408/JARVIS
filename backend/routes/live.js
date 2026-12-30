@@ -96,8 +96,22 @@ router.get("/weather", async (req, res) => {
 
   try {
     const geoURL = new URL("https://geocoding-api.open-meteo.com/v1/search");
+    const hindiCityAliases = {
+      "भोपाल": "Bhopal", "जयपुर": "Jaipur", "दिल्ली": "Delhi",
+      "नई दिल्ली": "New Delhi", "मुंबई": "Mumbai", "बंबई": "Mumbai",
+      "पुणे": "Pune", "नागपुर": "Nagpur", "इंदौर": "Indore",
+      "लखनऊ": "Lucknow", "कानपुर": "Kanpur", "वाराणसी": "Varanasi",
+      "बनारस": "Varanasi", "पटना": "Patna", "रांची": "Ranchi",
+      "कोलकाता": "Kolkata", "चेन्नई": "Chennai", "बेंगलुरु": "Bengaluru",
+      "बैंगलोर": "Bengaluru", "हैदराबाद": "Hyderabad", "अहमदाबाद": "Ahmedabad",
+      "सूरत": "Surat", "जोधपुर": "Jodhpur", "उदयपुर": "Udaipur",
+      "अजमेर": "Ajmer", "कोटा": "Kota", "ग्वालियर": "Gwalior",
+      "जबलपुर": "Jabalpur"
+    };
+    const lookupCity = hindiCityAliases[city] || city;
+
     geoURL.search = new URLSearchParams({
-      name: city, count: "1", language: "en", format: "json"
+      name: lookupCity, count: "1", language: "en", format: "json"
     });
     const geo = await fetchJSON(geoURL, "City lookup");
 
