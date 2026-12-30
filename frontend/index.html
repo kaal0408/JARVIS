@@ -195,6 +195,15 @@
         </label>
         <button class="primary-btn" id="saveSettingsButton">Save Settings</button>
       </div>
+      <div class="content-card" id="localAISettings">
+        <h3>On-device AI (no API key)</h3>
+        <p class="muted">Optional experimental AI that runs on a compatible device. The first setup downloads model files to this browser and may use substantial storage, memory and battery.</p>
+        <p id="localAIStatus" role="status">Checking device support...</p>
+        <div class="button-row">
+          <button class="primary-btn" type="button" id="enableLocalAIButton">Enable Local AI</button>
+        </div>
+        <small class="muted">Requires WebGPU and a compatible device. If unsupported, JARVIS keeps using its built-in local commands.</small>
+      </div>
       <div class="content-card">
         <h3>Backup and restore</h3>
         <div class="button-row">
@@ -212,6 +221,7 @@
   </main>
 </div>
 
-<script src="js/jarvis.js?v=10"></script>
+<script src="js/jarvis.js?v=11"></script>
+<script type="module" src="js/ai-engine.js?v=1"></script>
 </body>
 </html>
