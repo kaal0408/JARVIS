@@ -227,7 +227,7 @@ function linkifyText(value) {
   return escaped.replace(/https?:\/\/[^\s<>"']+/g, url => {
     const cleanUrl = url.replace(/[),.!?;]+$/, "");
     const suffix = url.slice(cleanUrl.length);
-    return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer nofollow">${cleanUrl}</a>${suffix}`;
+    return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer nofollow" aria-label="Open link">Open link ↗</a>${suffix}`;
   });
 }
 
