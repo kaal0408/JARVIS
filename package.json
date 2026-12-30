@@ -1,8 +1,16 @@
 {
   "name": "jarvis-ai",
-  "version": "3.0.0",
+  "version": "8.0.0",
+  "private": true,
+  "description": "JARVIS bilingual personal assistant",
+  "main": "backend/server.js",
   "scripts": {
-    "start": "node run/start.js"
+    "start": "node run/start.js",
+    "test": "node --test",
+    "check": "node --check backend/server.js && node --check backend/routes/live.js && node --check backend/routes/search.js && node --check backend/routes/tools.js && node --check frontend/js/jarvis.js"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "dependencies": {
     "express": "^5.1.0"
