@@ -1,0 +1,73 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const app = require("../backend/server");
+
+let server;
+let baseUrl;
+
+test.before(async () => {
+  server = app.listen(0, "127.0.0.1");
+  await new Promise((resolve, reject) => {
+    server.once("listening", resolve);
+    server.once("error", reject);
+  });
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+test.after(async () => {
+  if (!server) return;
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+});
+
+test("health endpoint reports JARVIS online without caching", async () => {
+  const response = await fetch(baseUrl + "/api/health");
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.success, true);
+  assert.equal(data.name, "JARVIS AI");
+  assert.equal(data.status, "online");
+  assert.match(response.headers.get("cache-control") || "", /no-store/);
+});
+
+test("legacy status endpoint remains available", async () => {
+  const response = await fetch(baseUrl + "/api/status");
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.version, "8.0.0");
+});
+
+test("weather endpoint rejects a missing city", async () => {
+  const response = await fetch(baseUrl + "/api/live/weather");
+  const data = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.equal(data.success, false);
+});
+
+test("unknown API routes return JSON 404", async () => {
+  const response = await fetch(baseUrl + "/api/not-a-route");
+  const data = await response.json();
+
+  assert.equal(response.status, 404);
+  assert.equal(data.success, false);
+});
+
+test("home page is served", async () => {
+  const response = await fetch(baseUrl + "/");
+  const html = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.match(html, /JARVIS AI 8\.0/);
+});
+
+test("security headers are present", async () => {
+  const response = await fetch(baseUrl + "/api/health");
+
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+});
