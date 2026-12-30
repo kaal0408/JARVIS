@@ -1,0 +1,19 @@
+{
+  "name": "JARVIS Personal AI Assistant",
+  "short_name": "JARVIS",
+  "description": "Your bilingual personal productivity assistant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f7fb",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "icons/jarvis-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
