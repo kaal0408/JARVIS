@@ -1048,8 +1048,8 @@ async function localAnswer(raw) {
 
   if (/who are you|your name|तुम कौन/i.test(lower)) {
     return answer(
-      `I'm ${data.settings.assistantName}, your local personal assistant. This version uses local commands and live data services, not a generative AI model.`,
-      `मैं ${data.settings.assistantName} हूँ। यह लोकल असिस्टेंट है और लाइव डेटा सेवाओं का उपयोग करता है, लेकिन इसमें जनरेटिव AI मॉडल नहीं है।`
+      `I'm ${data.settings.assistantName}, your local personal assistant. Enable the on-device AI model in Settings for open-ended questions and coding help.`,
+      `मैं ${data.settings.assistantName} हूँ। सामान्य सवालों और कोडिंग सहायता के लिए Settings में ऑन-डिवाइस AI मॉडल चालू करें।`
     );
   }
 
@@ -1062,7 +1062,7 @@ async function localAnswer(raw) {
   if (window.JARVIS_AI?.isReady?.()) {
     const chat = getCurrentChat();
     const history = (chat?.messages || [])
-      .slice(-8)
+      .slice(-9, -1)
       .map(message => ({
         role: message.role === "user" ? "user" : "assistant",
         content: String(message.text || "").slice(0, 1800)
@@ -1077,8 +1077,8 @@ async function localAnswer(raw) {
   }
 
   return answer(
-    "I'm running in local mode. I can manage tasks, notes, reminders and memories, calculate expressions, tell the time, show weather and news, and open web searches. Type “What can you do?” to see my commands.",
-    "मैं लोकल मोड में चल रहा हूँ। मैं टास्क, नोट्स, रिमाइंडर, मेमोरी, गणना, समय, मौसम और समाचार में मदद कर सकता हूँ। कमांड देखने के लिए “What can you do?” लिखें।"
+    "I'm running in local mode. I can manage tasks, notes, reminders and memories, calculate expressions, tell the time, show weather and news, and open web searches. For open-ended answers and code generation, enable the on-device AI model in Settings. Type “What can you do?” to see my commands.",
+    "मैं लोकल मोड में चल रहा हूँ। मैं टास्क, नोट्स, रिमाइंडर, मेमोरी, गणना, समय, मौसम और समाचार में मदद कर सकता हूँ। सामान्य सवालों और कोड लिखने के लिए Settings में On-device AI चालू करें। कमांड देखने के लिए “What can you do?” लिखें।"
   );
 }
 
