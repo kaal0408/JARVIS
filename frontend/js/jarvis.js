@@ -662,14 +662,14 @@ function extractWeatherCity(text) {
 
 city = city
   .replace(/^(please\s+)?(tell me\s+)?(what is\s+)?(the\s+)?/i, "")
-  .replace(/^(weather|whether|wheather|forecast)\s*/i, "")
+  .replace(/^(weather|whether|wheather|wether|forecast)\s*/i, "")
   .replace(/^(in|for|of)\s+/i, "")
   .replace(/^(मौसम)\s*/i, "")
   .replace(/^(का|की|में)\s*/i, "")
   .replace(/\b(today|tomorrow|now|right now|forecast)\b/gi, "")
   .trim();
 
-if (/^(weather|whether|wheather|forecast|today|tomorrow|now|मौसम)?$/i.test(city)) {
+if (/^(weather|whether|wheather|wether|forecast|today|tomorrow|now|मौसम)?$/i.test(city)) {
   return "";
 }
 
@@ -804,7 +804,7 @@ async function localAnswer(raw) {
   if (!text) return answer("Please type something.", "कृपया कुछ लिखें।");
 
   // Weather must be checked before generic web search.
-  if (/\b(weather|forecast)\b|मौसम/i.test(lower)) {
+  if (/\b(weather|whether|wheather|wether|forecast)\b|मौसम/i.test(lower)) {
     return await getLiveWeather(extractWeatherCity(text));
   }
 
