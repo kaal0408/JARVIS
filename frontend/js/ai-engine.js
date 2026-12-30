@@ -46,12 +46,10 @@ async function initialize() {
           const webllm = await import("https://esm.run/@mlc-ai/web-llm");
           const availableModels = webllm.prebuiltAppConfig?.model_list || [];
           const supportsF16 = adapter.features?.has("shader-f16");
+          // Prioritize Qwen2.5-Coder for programming and general chat.
           const preferredModels = supportsF16
-            ? ["SmolLM2-360M-Instruct-q4f16_1-MLC", "SmolLM2-360M-Instruct-q4f32_1-MLC"]
-            : ["SmolLM2-360M-Instruct-q4f32_1-MLC", "SmolLM2-135M-Instruct-q0f32-MLC"];
-          const modelId = preferredModels.find(id =>
-            availableModels.some(model => model.model_id === id)
-          );
+            ? ["Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC", "Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC", "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", "SmolLM2-360M-Instruct-q4f16_1-MLC"]
+            : ["Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC", "Qwen2.5-Coder-0.5B-Instruct-q4f32_1-MLC", "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", "SmolLM2-360M-Instruct-q4f32_1-MLC"];
 
           if (modelId) {
             engine = await webllm.CreateMLCEngine(modelId, {
@@ -60,7 +58,7 @@ async function initialize() {
               }
             });
             engineMode = "webgpu";
-            setStatus("Local AI is ready (GPU mode). No AI API key is being used.");
+            setStatus("Local AI is ready (GPU mode). Model: " + modelId + ". No AI API key is being used.");
             if (button) button.textContent = "Local AI Ready";
             return true;
           }
@@ -115,7 +113,7 @@ async function initialize() {
       }
     };
     engineMode = "wasm";
-    setStatus("Local AI is ready (CPU/WASM mode). No AI API key is being used.");
+    setStatus("Lightweight CPU AI is ready. For stronger coding, use a compatible WebGPU device. No AI API key is being used.");
     if (button) button.textContent = "Local AI Ready (CPU)";
     return true;
   } catch (error) {
@@ -133,11 +131,13 @@ async function initialize() {
 async function reply(prompt, language, history) {
   if (!engine) return "";
   const lang = language === "hi" ? "Hindi" : "English";
+  const codingRequest = /code|coding|program|debug|function|script|html|css|javascript|typescript|python|java|sql|react|node.js|website|कोड|प्रोग्राम|बग ठीक/i.test(prompt);
   const messages = [
     {
       role: "system",
-      content: "You are JARVIS, a helpful personal assistant. Reply in " + lang +
-        ". Be accurate, clear and concise. Do not claim to have performed actions or accessed live information unless a JARVIS tool supplied it. Never output HTML or executable code unless explicitly requested. If unsure, say so."
+      content: "You are JARVIS, a bilingual assistant and careful senior software engineer. Reply in " + lang +
+        ". For coding requests, provide complete runnable code, filenames for multi-file projects, setup instructions and tests. Preserve existing behavior when editing. Never omit sections with placeholders. Explain bugs and show corrected code in fenced blocks. For other questions, be accurate and helpful. Never claim to have run code or performed actions unless a tool actually did so." +
+        (codingRequest ? " This is a coding task; prioritize complete, correct implementation." : "")
     },
     ...(Array.isArray(history) ? history.slice(-6) : []),
     { role: "user", content: String(prompt || "").slice(0, 1800) }
@@ -146,7 +146,7 @@ async function reply(prompt, language, history) {
   const result = await engine.chat.completions.create({
     messages,
     temperature: 0.4,
-    max_tokens: 220
+    max_tokens: codingRequest ? 1400 : 500
   });
 
   return result?.choices?.[0]?.message?.content?.trim() || "";
