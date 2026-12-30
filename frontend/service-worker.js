@@ -1,13 +1,12 @@
 "use strict";
 
-const CACHE_NAME = "jarvis-7-0";
+const CACHE_NAME = "jarvis-static-v8";
 const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.json",
   "./css/jarvis.css",
-  "./js/jarvis.js",
-  "./icons/jarvis-icon.svg"
+  "./js/jarvis.js"
 ];
 
 self.addEventListener("install", event => {
@@ -30,30 +29,39 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   const request = event.request;
+  const url = new URL(request.url);
 
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) {
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+
+  // Never cache live API responses such as weather, news or search.
+  if (url.pathname.startsWith("/api/")) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
+        }
+        return response;
+      }).catch(() => caches.match("./index.html"))
+    );
     return;
   }
 
   event.respondWith(
     caches.match(request).then(cached => {
-      if (cached) return cached;
-
-      return fetch(request).then(response => {
+      const network = fetch(request).then(response => {
         if (response && response.ok) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
         }
         return response;
-      }).catch(() => {
-        if (request.mode === "navigate") {
-          return caches.match("./index.html");
-        }
-        return new Response("Offline", {
-          status: 503,
-          headers: { "Content-Type": "text/plain" }
-        });
       });
+      return cached || network.catch(() => new Response("Offline", {
+        status: 503,
+        headers: { "Content-Type": "text/plain" }
+      }));
     })
   );
 });
