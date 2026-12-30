@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="JARVIS 7.0 Personal Assistant">
+  <title>JARVIS AI 7.0</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/jarvis.css">
+</head>
+<body>
+<div class="app-shell">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">J</div>
+      <div><strong>JARVIS</strong><small>PERSONAL AI 7.0</small></div>
+    </div>
+
+    <button class="primary-btn new-chat" id="newChatButton">+ New Chat</button>
+
+    <nav class="navigation">
+      <button class="nav-btn active" data-page="home">⌂ <span>Assistant</span></button>
+      <button class="nav-btn" data-page="dashboard">▦ <span>Dashboard</span></button>
+      <button class="nav-btn" data-page="tasks">✓ <span>My Tasks</span></button>
+      <button class="nav-btn" data-page="notes">▤ <span>My Notes</span></button>
+      <button class="nav-btn" data-page="reminders">◷ <span>Reminders</span></button>
+      <button class="nav-btn" data-page="memory">♧ <span>My Memory</span></button>
+      <button class="nav-btn" data-page="settings">⚙ <span>Settings</span></button>
+    </nav>
+
+    <p class="sidebar-heading">RECENT CHATS</p>
+    <div id="historyList" class="history-list"></div>
+    <div class="sidebar-bottom">
+      <span class="online-dot"></span> JARVIS System Online
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="topbar-title">
+        <button id="menuButton" class="icon-btn mobile-menu">☰</button>
+        <strong id="pageTitle">JARVIS Assistant</strong>
+        <small id="statusText">Your personal command center</small>
+      </div>
+      <div class="top-actions">
+        <select id="language" class="language-select">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+        <button id="themeButton" class="icon-btn">☾</button>
+      </div>
+    </header>
+
+    <section id="homeSection" class="page active-page">
+      <div class="welcome">
+        <div class="welcome-icon">✦</div>
+        <p class="eyebrow">YOUR PERSONAL ASSISTANT</p>
+        <h1>Hello, I'm <span>JARVIS</span></h1>
+        <p class="welcome-subtitle">How can I help you today?</p>
+      </div>
+
+      <div class="quick-grid">
+        <button class="quick-card" data-command="time">
+          <span>◷</span><strong>Time</strong><small>Current time</small>
+        </button>
+        <button class="quick-card" data-command="weather">
+          <span>☀</span><strong>Weather</strong><small>Search weather</small>
+        </button>
+        <button class="quick-card" data-command="news">
+          <span>▤</span><strong>Latest News</strong><small>Explore news</small>
+        </button>
+        <button class="quick-card" data-command="help">
+          <span>✧</span><strong>Explore JARVIS</strong><small>Discover commands</small>
+        </button>
+      </div>
+
+      <div class="chat-panel">
+        <div class="chat-heading">
+          <div><strong>Conversation</strong><small>JARVIS local assistant</small></div>
+          <div>
+            <button id="stopSpeechButton" class="small-btn">Stop Voice</button>
+            <button id="clearChatButton" class="small-btn">Clear Chat</button>
+          </div>
+        </div>
+
+        <div id="chat" class="chat-messages"></div>
+
+        <div class="composer">
+          <button id="voiceButton" class="icon-btn voice-btn" title="Voice input">🎙</button>
+          <textarea id="command" rows="1" placeholder="Message JARVIS..." aria-label="Message JARVIS"></textarea>
+          <button id="sendButton" class="send-btn">Send ↗</button>
+        </div>
+        <div class="composer-footer">
+          <span id="voiceStatus">Enter to send · Shift + Enter for new line</span>
+          <span>English · Hindi</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="dashboardSection" class="page">
+      <div class="section-heading">
+        <p class="eyebrow">OVERVIEW</p>
+        <h1>Dashboard</h1>
+        <p>Your personal activity center.</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><span>Conversations</span><strong id="chatCount">0</strong><small>Saved chats</small></div>
+        <div class="stat-card"><span>Pending tasks</span><strong id="taskCount">0</strong><small>To complete</small></div>
+        <div class="stat-card"><span>Notes</span><strong id="noteCount">0</strong><small>Saved notes</small></div>
+        <div class="stat-card"><span>Current time</span><strong id="dashboardTime">--:--</strong><small id="dashboardDate">Loading...</small></div>
+      </div>
+      <div class="content-card">
+        <h3>Upcoming reminders</h3>
+        <div id="dashboardReminders" class="item-list"></div>
+      </div>
+    </section>
+
+    <section id="tasksSection" class="page">
+      <div class="section-heading"><p class="eyebrow">PRODUCTIVITY</p><h1>My Tasks</h1><p id="taskSummary">0 pending</p></div>
+      <div class="content-card">
+        <form id="taskForm" class="form-row">
+          <input id="taskInput" placeholder="Add a new task..." required>
+          <button class="primary-btn" type="submit">Add Task</button>
+        </form>
+      </div>
+      <div id="tasksList" class="item-list"></div>
+    </section>
+
+    <section id="notesSection" class="page">
+      <div class="section-heading"><p class="eyebrow">PERSONAL STORAGE</p><h1>My Notes</h1></div>
+      <div class="content-card">
+        <form id="noteForm">
+          <label for="noteTitle">Title</label>
+          <input id="noteTitle" placeholder="Note title" required>
+          <label for="noteText">Content</label>
+          <textarea id="noteText" placeholder="Write your note..." required></textarea>
+          <button class="primary-btn" type="submit">Save Note</button>
+        </form>
+      </div>
+      <div class="list-heading">
+        <h3>Saved notes</h3>
+        <input id="noteSearch" class="search-input" placeholder="Search notes...">
+      </div>
+      <div id="notesList" class="item-list"></div>
+    </section>
+
+    <section id="remindersSection" class="page">
+      <div class="section-heading"><p class="eyebrow">STAY ORGANIZED</p><h1>Reminders</h1></div>
+      <div class="content-card">
+        <form id="reminderForm">
+          <label for="reminderText">Reminder</label>
+          <input id="reminderText" placeholder="What should I remind you?" required>
+          <label for="reminderTime">Date and time</label>
+          <input id="reminderTime" type="datetime-local" required>
+          <div class="button-row">
+            <button class="primary-btn" type="submit">Add Reminder</button>
+            <button class="secondary-btn" type="button" id="notificationButton">Enable Notifications</button>
+          </div>
+        </form>
+      </div>
+      <div id="remindersList" class="item-list"></div>
+    </section>
+
+    <section id="memorySection" class="page">
+      <div class="section-heading"><p class="eyebrow">LOCAL PERSONAL MEMORY</p><h1>My Memory</h1><p>Information saved in this browser.</p></div>
+      <div class="content-card">
+        <form id="memoryForm" class="form-row">
+          <input id="memoryInput" placeholder="What should JARVIS remember?" required>
+          <button class="primary-btn" type="submit">Remember</button>
+        </form>
+      </div>
+      <div id="memoryList" class="item-list"></div>
+    </section>
+
+    <section id="settingsSection" class="page">
+      <div class="section-heading"><p class="eyebrow">CUSTOMIZATION</p><h1>Settings</h1></div>
+      <div class="content-card">
+        <label for="assistantName">Assistant name</label>
+        <input id="assistantName" value="JARVIS">
+        <label for="defaultLanguage">Default language</label>
+        <select id="defaultLanguage">
+          <option value="en">English</option>
+          <option value="hi">Hindi</option>
+        </select>
+        <label class="switch-row">
+          <span><strong>Continuous voice listening</strong><small>Keep listening after each voice command.</small></span>
+          <input type="checkbox" id="continuousVoice">
+        </label>
+        <label class="switch-row">
+          <span><strong>Dark theme</strong><small>Switch the appearance.</small></span>
+          <input type="checkbox" id="darkTheme">
+        </label>
+        <button class="primary-btn" id="saveSettingsButton">Save Settings</button>
+      </div>
+      <div class="content-card">
+        <h3>Backup and restore</h3>
+        <div class="button-row">
+          <button class="secondary-btn" id="exportButton">Export Data</button>
+          <label class="secondary-btn file-label">
+            Import Backup
+            <input type="file" id="importFile" accept="application/json" hidden>
+          </label>
+          <button class="secondary-btn" id="installButton" hidden>Install JARVIS</button>
+        </div>
+        <p class="muted">Your chats, tasks, notes and memories are stored locally in this browser.</p>
+        <button class="danger-btn" id="clearDataButton">Clear All JARVIS Data</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="js/jarvis.js"></script>
+</body>
+</html>
