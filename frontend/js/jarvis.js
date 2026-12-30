@@ -806,6 +806,27 @@ function extractNewsQuery(text) {
   return query || "India";
 }
 
+function cleanNewsSource(value) {
+  let text = String(value || "");
+
+  // RSS providers sometimes return a publisher wrapped in HTML, or HTML
+  // encoded as text. Decode common entities, then remove all markup.
+  for (let i = 0; i < 2; i++) {
+    text = text
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&amp;/gi, "&")
+      .replace(/&nbsp;/gi, " ");
+  }
+
+  return text
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 async function getLiveNews(query) {
   const newsData = await fetchJSON(
     "/api/live/news?q=" + encodeURIComponent(query || "India")
@@ -830,7 +851,7 @@ async function getLiveNews(query) {
     lines.push(`${index + 1}. ${article.title}`);
     if (article.source && article.link) {
       lines.push("   " + answer("Source: ", "स्रोत: ") +
-        "[[JARVIS_LINK|" + article.source + "|" + article.link + "]]");
+        "[[JARVIS_LINK|" + cleanNewsSource(article.source) + "|" + article.link + "]]");
     } else if (article.link) {
       lines.push("   " + answer("Source: ", "स्रोत: ") +
         "[[JARVIS_LINK|Open article|" + article.link + "]]");
