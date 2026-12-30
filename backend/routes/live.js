@@ -1,17 +1,32 @@
 const express = require("express");
 const router = express.Router();
 
-async function fetchJSON(url) {
-  const response = await fetch(url, {
-    headers: { "User-Agent": "JARVIS-AI/7.2" },
-    signal: AbortSignal.timeout(12000)
-  });
+async function fetchJSON(url, label = "Weather provider") {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
 
-  if (!response.ok) {
-    throw new Error("Data provider returned an error.");
+  try {
+    const response = await fetch(url, {
+      headers: {
+        "User-Agent": "JARVIS-AI/7.2",
+        "Accept": "application/json"
+      },
+      signal: controller.signal
+    });
+
+    if (!response.ok) {
+      throw new Error(label + " returned HTTP " + response.status);
+    }
+
+    return await response.json();
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error(label + " request timed out after 12 seconds");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
   }
-
-  return response.json();
 }
 
 // WEATHER: city name -> coordinates -> current weather + forecast
@@ -37,7 +52,7 @@ router.get("/weather", async (req, res) => {
       format: "json"
     });
 
-    const geo = await fetchJSON(geoURL);
+    const geo = await fetchJSON(geoURL, "City lookup");
 
     if (!geo.results || !geo.results.length) {
       return res.status(404).json({
@@ -73,7 +88,7 @@ router.get("/weather", async (req, res) => {
       timezone: "auto"
     });
 
-    const weather = await fetchJSON(weatherURL);
+    const weather = await fetchJSON(weatherURL, "Weather forecast");
 
     res.json({
       success: true,
@@ -88,10 +103,10 @@ router.get("/weather", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Weather error:", error.message);
-    res.status(500).json({
+    console.error("Weather error:", error.stack || error.message);
+    res.status(502).json({
       success: false,
-      error: "Weather is temporarily unavailable. Please try again."
+      error: "Weather service failed: " + error.message
     });
   }
 });
