@@ -1,6 +1,54 @@
 const express = require("express");
 const router = express.Router();
 
+// Keep successful weather responses for 10 minutes to reduce provider calls.
+const weatherCache = new Map();
+const WEATHER_CACHE_MS = 10 * 60 * 1000;
+
+function wttrCode(description) {
+  const d = String(description || "").toLowerCase();
+  if (/thunder|storm/.test(d)) return 95;
+  if (/snow|sleet|ice/.test(d)) return 71;
+  if (/fog|mist/.test(d)) return 45;
+  if (/drizzle/.test(d)) return 51;
+  if (/rain|shower/.test(d)) return 61;
+  if (/overcast/.test(d)) return 3;
+  if (/cloud/.test(d)) return 2;
+  if (/sun|clear/.test(d)) return 0;
+  return 3;
+}
+
+async function fetchWttrWeather(city) {
+  const url = "https://wttr.in/" + encodeURIComponent(city) + "?format=j1";
+  const data = await fetchJSON(url, "Fallback weather provider");
+  const current = data.current_condition?.[0];
+  const days = data.weather || [];
+
+  if (!current) throw new Error("Fallback provider returned no current conditions.");
+
+  return {
+    success: true,
+    location: { name: data.nearest_area?.[0]?.areaName?.[0]?.value || city,
+      country: data.nearest_area?.[0]?.country?.[0]?.value || "" },
+    current: {
+      temperature_2m: Number(current.temp_C),
+      apparent_temperature: Number(current.FeelsLikeC),
+      relative_humidity_2m: Number(current.humidity),
+      wind_speed_10m: Number(current.windspeedKmph),
+      weather_code: wttrCode(current.weatherDesc?.[0]?.value)
+    },
+    daily: {
+      time: days.slice(0, 3).map(day => day.date),
+      weather_code: days.slice(0, 3).map(day => wttrCode(day.hourly?.[4]?.weatherDesc?.[0]?.value)),
+      temperature_2m_min: days.slice(0, 3).map(day => Number(day.mintempC)),
+      temperature_2m_max: days.slice(0, 3).map(day => Number(day.maxtempC)),
+      precipitation_probability_max: days.slice(0, 3).map(day =>
+        Math.max(0, ...((day.hourly || []).map(hour => Number(hour.chanceofrain || 0)))))
+    },
+    source: "wttr.in (fallback)"
+  };
+}
+
 async function fetchJSON(url, label = "Weather provider") {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
@@ -31,27 +79,26 @@ async function fetchJSON(url, label = "Weather provider") {
 
 // WEATHER: city name -> coordinates -> current weather + forecast
 router.get("/weather", async (req, res) => {
-  try {
-    const city = String(req.query.city || "").trim();
+  const city = String(req.query.city || "").trim();
 
-    if (!city || city.length > 100) {
-      return res.status(400).json({
-        success: false,
-        error: "Please provide a valid city name."
-      });
-    }
-
-    const geoURL = new URL(
-      "https://geocoding-api.open-meteo.com/v1/search"
-    );
-
-    geoURL.search = new URLSearchParams({
-      name: city,
-      count: "1",
-      language: "en",
-      format: "json"
+  if (!city || city.length > 100) {
+    return res.status(400).json({
+      success: false,
+      error: "Please provide a valid city name."
     });
+  }
 
+  const cacheKey = city.toLowerCase();
+  const cached = weatherCache.get(cacheKey);
+  if (cached && Date.now() - cached.savedAt < WEATHER_CACHE_MS) {
+    return res.json({ ...cached.data, cached: true });
+  }
+
+  try {
+    const geoURL = new URL("https://geocoding-api.open-meteo.com/v1/search");
+    geoURL.search = new URLSearchParams({
+      name: city, count: "1", language: "en", format: "json"
+    });
     const geo = await fetchJSON(geoURL, "City lookup");
 
     if (!geo.results || !geo.results.length) {
@@ -62,52 +109,43 @@ router.get("/weather", async (req, res) => {
     }
 
     const place = geo.results[0];
-
-    const weatherURL = new URL(
-      "https://api.open-meteo.com/v1/forecast"
-    );
-
+    const weatherURL = new URL("https://api.open-meteo.com/v1/forecast");
     weatherURL.search = new URLSearchParams({
       latitude: String(place.latitude),
       longitude: String(place.longitude),
-      current: [
-        "temperature_2m",
-        "relative_humidity_2m",
-        "apparent_temperature",
-        "precipitation",
-        "weather_code",
-        "wind_speed_10m"
-      ].join(","),
-      daily: [
-        "weather_code",
-        "temperature_2m_max",
-        "temperature_2m_min",
-        "precipitation_probability_max"
-      ].join(","),
+      current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
+      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
       forecast_days: "3",
       timezone: "auto"
     });
 
     const weather = await fetchJSON(weatherURL, "Weather forecast");
-
-    res.json({
+    const result = {
       success: true,
-      location: {
-        name: place.name,
-        country: place.country || ""
-      },
+      location: { name: place.name, country: place.country || "" },
       current: weather.current,
       daily: weather.daily,
       timezone: weather.timezone,
       source: "Open-Meteo"
-    });
+    };
 
-  } catch (error) {
-    console.error("Weather error:", error.stack || error.message);
-    res.status(502).json({
-      success: false,
-      error: "Weather service failed: " + error.message
-    });
+    weatherCache.set(cacheKey, { savedAt: Date.now(), data: result });
+    return res.json(result);
+  } catch (primaryError) {
+    console.error("Open-Meteo weather error:", primaryError.message);
+
+    try {
+      const fallback = await fetchWttrWeather(city);
+      weatherCache.set(cacheKey, { savedAt: Date.now(), data: fallback });
+      return res.json(fallback);
+    } catch (fallbackError) {
+      console.error("Fallback weather error:", fallbackError.message);
+      return res.status(502).json({
+        success: false,
+        error: "Weather providers are temporarily unavailable. Open-Meteo: " +
+          primaryError.message + ". Fallback: " + fallbackError.message
+      });
+    }
   }
 });
 
