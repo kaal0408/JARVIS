@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="JARVIS 6.0 Personal Assistant">
+  <title>JARVIS AI 6.0</title>
+  <link rel="stylesheet" href="css/jarvis.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">J</div>
+      <div><h2>JARVIS</h2><small>PERSONAL ASSISTANT 6.0</small></div>
+    </div>
+
+    <button class="new-chat" onclick="newChat()">＋ New Chat</button>
+    <h3 class="side-heading">CONVERSATIONS</h3>
+    <div id="historyList" class="history-list"></div>
+
+    <div class="sidebar-bottom">
+      <button onclick="showHome()">⌂ Home</button>
+      <button onclick="showDashboard()">▦ Dashboard</button>
+      <button onclick="showNotes()">▤ Notes</button>
+      <button onclick="showReminders()">◷ Reminders</button>
+      <button onclick="showSettings()">⚙ Settings</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="mobile-brand"><span class="brand-icon">J</span><strong>JARVIS 6.0</strong></div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+        <button onclick="toggleTheme()">◐ Theme</button>
+      </div>
+    </header>
+
+    <section id="homeSection" class="home-section">
+      <div class="reactor-area">
+        <div class="reactor">
+          <div class="reactor-ring ring-one"></div>
+          <div class="reactor-ring ring-two"></div>
+          <div class="reactor-ring ring-three"></div>
+          <div class="reactor-core">J</div>
+        </div>
+      </div>
+
+      <h1 id="greeting">AT YOUR SERVICE.</h1>
+      <p id="description">Your personal digital assistant.</p>
+      <div class="status"><span class="status-dot"></span> SYSTEM ONLINE · LOCAL MODE</div>
+
+      <div class="quick-actions">
+        <button onclick="runQuick('time')">◷ Time</button>
+        <button onclick="runQuick('date')">▦ Date</button>
+        <button onclick="runQuick('calculator')">＋ Calculator</button>
+        <button onclick="runQuick('search')">⌕ Search</button>
+        <button onclick="runQuick('weather')">☀ Weather</button>
+      </div>
+
+      <div id="chat" class="chat-container"></div>
+
+      <div class="input-area">
+        <button id="voiceButton" onclick="startVoice()" title="Voice input">🎙</button>
+        <input id="command" type="text" placeholder="Message JARVIS..." autocomplete="off">
+        <button id="sendButton" onclick="sendCommand()" title="Send">➤</button>
+      </div>
+      <div class="input-note">JARVIS 6.0 · Bilingual · Local memory · Voice is manual</div>
+    </section>
+
+    <section id="dashboardSection" class="page-section" hidden>
+      <h1>Dashboard</h1>
+      <p>Your personal control center.</p>
+      <div class="dashboard-grid">
+        <div class="dashboard-card"><span>◷</span><h3>Current Time</h3><p id="dashboardTime">--:--</p></div>
+        <div class="dashboard-card"><span>▦</span><h3>Today's Date</h3><p id="dashboardDate">Loading...</p></div>
+        <div class="dashboard-card"><span>💬</span><h3>Conversations</h3><p id="chatCount">0</p></div>
+        <div class="dashboard-card"><span>◷</span><h3>Reminders</h3><p id="reminderCount">0</p></div>
+        <div class="dashboard-card"><span>▤</span><h3>Saved Notes</h3><p id="noteCount">0</p></div>
+        <div class="dashboard-card"><span>⚡</span><h3>Mode</h3><p>Offline local mode</p></div>
+      </div>
+      <div class="settings-card">
+        <h2>Quick tools</h2>
+        <button onclick="showNotes()">Open Notes</button>
+        <button onclick="showReminders()">Open Reminders</button>
+        <button onclick="exportData()">Export my data</button>
+      </div>
+    </section>
+
+    <section id="notesSection" class="page-section" hidden>
+      <h1>My Notes</h1>
+      <p>Notes are saved on this device.</p>
+      <div class="settings-card">
+        <label for="noteTitle">Note title</label>
+        <input id="noteTitle" placeholder="Enter note title">
+        <label for="noteText">Your note</label>
+        <textarea id="noteText" rows="5" placeholder="Write something..."></textarea>
+        <button onclick="saveNote()">＋ Save Note</button>
+      </div>
+      <div id="notesList" class="saved-list"></div>
+    </section>
+
+    <section id="remindersSection" class="page-section" hidden>
+      <h1>Reminders</h1>
+      <p>Set reminders on this device. Keep the website open for alerts.</p>
+      <div class="settings-card">
+        <label for="reminderText">Reminder</label>
+        <input id="reminderText" placeholder="What should I remind you?">
+        <label for="reminderTime">Date and time</label>
+        <input id="reminderTime" type="datetime-local">
+        <button onclick="addReminder()">＋ Add Reminder</button>
+        <button class="secondary-button" onclick="enableNotifications()">Enable browser notifications</button>
+      </div>
+      <div id="remindersList" class="saved-list"></div>
+    </section>
+
+    <section id="settingsSection" class="page-section" hidden>
+      <h1>Settings</h1>
+      <p>Customize your assistant.</p>
+      <div class="settings-card">
+        <label for="assistantName">Assistant Name</label>
+        <input id="assistantName" value="JARVIS">
+
+        <label for="defaultLanguage">Default Language</label>
+        <select id="defaultLanguage">
+          <option value="en">English</option>
+          <option value="hi">Hindi</option>
+        </select>
+
+        <label class="setting-toggle">
+          <input type="checkbox" id="continuousVoice">
+          Keep listening after voice input
+        </label>
+
+        <button onclick="saveSettings()">Save Settings</button>
+        <button class="secondary-button" onclick="stopSpeaking()">⏹ Stop speaking</button>
+        <button class="secondary-button" onclick="exportData()">Export conversations, notes and reminders</button>
+        <button class="danger-button" onclick="clearAllChats()">Clear Chat History</button>
+        <button class="danger-button" onclick="clearAllData()">Delete All JARVIS Data</button>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="js/jarvis.js"></script>
+</body>
+</html>
