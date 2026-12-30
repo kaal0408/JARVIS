@@ -146,6 +146,7 @@ router.get("/weather", async (req, res) => {
     };
 
     weatherCache.set(cacheKey, { savedAt: Date.now(), data: result });
+    if (weatherCache.size > 100) weatherCache.delete(weatherCache.keys().next().value);
     return res.json(result);
   } catch (primaryError) {
     console.error("Open-Meteo weather error:", primaryError.message);
@@ -153,6 +154,7 @@ router.get("/weather", async (req, res) => {
     try {
       const fallback = await fetchWttrWeather(city);
       weatherCache.set(cacheKey, { savedAt: Date.now(), data: fallback });
+      if (weatherCache.size > 100) weatherCache.delete(weatherCache.keys().next().value);
       return res.json(fallback);
     } catch (fallbackError) {
       console.error("Fallback weather error:", fallbackError.message);
@@ -239,7 +241,8 @@ router.get("/news", async (req, res) => {
           title: getXMLTag(item, "title"),
           link: getXMLTag(item, "link"),
           published: getXMLTag(item, "pubDate"),
-          source: getXMLTag(item, "source")
+          source: getXMLTag(item, "source"),
+          summary: getXMLTag(item, "description").slice(0, 320)
         };
       })
       .filter(item => item.title && /^https?:\/\//i.test(item.link));
@@ -254,6 +257,7 @@ router.get("/news", async (req, res) => {
     };
 
     newsCache.set(cacheKey, { savedAt: Date.now(), data: result });
+    if (newsCache.size > 100) newsCache.delete(newsCache.keys().next().value);
     return res.json(result);
   } catch (error) {
     console.error("News error:", error.message);
