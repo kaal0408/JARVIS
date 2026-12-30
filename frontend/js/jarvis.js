@@ -1057,6 +1057,25 @@ async function localAnswer(raw) {
     return answer("You're welcome!", "आपका स्वागत है!");
   }
 
+  // Use the optional on-device language model for open-ended questions.
+  // Deterministic commands above always take priority.
+  if (window.JARVIS_AI?.isReady?.()) {
+    const chat = getCurrentChat();
+    const history = (chat?.messages || [])
+      .slice(-8)
+      .map(message => ({
+        role: message.role === "user" ? "user" : "assistant",
+        content: String(message.text || "").slice(0, 1800)
+      }));
+
+    try {
+      const generated = await window.JARVIS_AI.reply(text, currentLanguage(), history);
+      if (generated) return generated;
+    } catch (error) {
+      console.warn("Local AI reply failed; using offline fallback:", error);
+    }
+  }
+
   return answer(
     "I'm running in local mode. I can manage tasks, notes, reminders and memories, calculate expressions, tell the time, show weather and news, and open web searches. Type “What can you do?” to see my commands.",
     "मैं लोकल मोड में चल रहा हूँ। मैं टास्क, नोट्स, रिमाइंडर, मेमोरी, गणना, समय, मौसम और समाचार में मदद कर सकता हूँ। कमांड देखने के लिए “What can you do?” लिखें।"
