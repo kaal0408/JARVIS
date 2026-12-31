@@ -902,8 +902,8 @@ async function localAnswer(raw) {
   // Complete a weather-chart request when the user supplies the city.
   if (pendingWeatherChart) {
     const chartCity = text
-      .replace(/^(in|for|city)\\s+/i, "")
-      .replace(/\\s+(for|next)\\s+\\d+\\s+days?.*$/i, "")
+      .replace(/^(in|for|city)\s+/i, "")
+      .replace(/\s+(for|next)\s+\\d+\s+days?.*$/i, "")
       .trim();
     if (!chartCity || /^(today|tomorrow|3 days|next week)$/i.test(chartCity)) {
       return answer("Please send a city name, for example Jaipur.", "कृपया शहर का नाम लिखें, जैसे जयपुर।");
