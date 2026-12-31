@@ -61,7 +61,7 @@
         </div>
         <iframe id="codePreview" class="studio-preview" title="Code preview" sandbox="allow-scripts"></iframe>
         <p class="muted">Preview runs in a sandboxed frame. Do not run code you don't trust.</p>
-        <div class="studio-row"><button class="studio-btn" id="checkProject">Check project</button><button class="studio-btn primary" id="testWebsite">Test website</button><button class="studio-btn primary" id="autoFixProject">AI Auto-Fix</button><button class="studio-btn" id="debugProject">Debug project</button><button class="studio-btn" id="clearConsole">Clear diagnostics</button></div>
+        <div class="studio-row"><button class="studio-btn" id="checkProject">Check project</button><button class="studio-btn primary" id="testWebsite">Test website</button><button class="studio-btn" id="analyzeTestResults">AI analyze test</button><button class="studio-btn primary" id="autoFixProject">AI Auto-Fix</button><button class="studio-btn" id="debugProject">Debug project</button><button class="studio-btn" id="clearConsole">Clear diagnostics</button></div>
         <h3>Project diagnostics</h3><pre id="projectConsole" class="studio-output" role="log" aria-live="polite">Diagnostics will appear here. Run Check project or Preview.</pre>
         <div id="codeAnswer" class="studio-output">AI coding help will appear here when the AI model is enabled.</div>
       </div>
@@ -413,6 +413,7 @@
     $("askCode").click();
   };
   $("clearConsole").onclick=()=>$("projectConsole").textContent="Diagnostics cleared.";
+  $("analyzeTestResults").onclick=()=>{if(!$("projectConsole").textContent.trim()||$("projectConsole").textContent==="Diagnostics cleared."){$("codeAnswer").textContent="Run Test website first to collect diagnostics.";return;} $("debugProject").click();};
   window.addEventListener("message",event=>{
     const frame=$("codePreview");
     if(!frame||event.source!==frame.contentWindow||!event.data||event.data.jarvisStudioLog!==true)return;
@@ -424,7 +425,49 @@
     const css=projectFiles["style.css"]||"", js=projectFiles["script.js"]||"";
     const styleTag="<style>\n"+css.replace(/<\/style/gi,"<\\/style")+"\n</style>";
     const safeJs=js.replace(/<\/script/gi,"<\\/script");
-    const monitor="<script>(function(){window.addEventListener('message',function(e){var token=e.data&&e.data.jarvisRunSmokeTest;if(!token)return;var out=[];var controls=Array.from(document.querySelectorAll('button,[role=button],input[type=button],input[type=submit],input[type=reset]'));var forms=Array.from(document.forms);var links=Array.from(document.querySelectorAll('a[href]'));var images=Array.from(document.images);out.push('INFO: '+controls.length+' controls, '+forms.length+' forms, '+links.length+' links, '+images.length+' images found.');out.push(controls.length?'PASS: Interactive controls are present.':'WARNING: No buttons or interactive controls found.');var unnamed=controls.filter(function(b){return !(b.innerText||b.value||b.getAttribute('aria-label')||b.title||'').trim()});out.push(unnamed.length?'WARNING: '+unnamed.length+' controls have no accessible name.':'PASS: All controls have accessible names.');var badLinks=links.filter(function(a){return !a.textContent.trim()&&!a.getAttribute('aria-label')&&!a.querySelector('img[alt]')});out.push(badLinks.length?'WARNING: '+badLinks.length+' links have no accessible name.':'PASS: Links have accessible names.');var ids=Array.from(document.querySelectorAll('[id]')).map(function(n){return n.id});var dup=ids.filter(function(id,i){return ids.indexOf(id)!==i});out.push(dup.length?'WARNING: Duplicate IDs: '+Array.from(new Set(dup)).join(', '):'PASS: No duplicate IDs.');var missingAlt=images.filter(function(img){return !img.hasAttribute('alt')});out.push(missingAlt.length?'WARNING: '+missingAlt.length+' images are missing alt attributes.':'PASS: All images have alt attributes.');var labels=Array.from(document.querySelectorAll('input:not([type=hidden]),select,textarea'));var unlabeled=labels.filter(function(el){if(el.getAttribute('aria-label')||el.getAttribute('aria-labelledby'))return false;if(el.labels&&el.labels.length)return false;return true});out.push(unlabeled.length?'WARNING: '+unlabeled.length+' form fields have no associated label.':'PASS: Form fields have accessible labels.');var fragments=links.map(function(a){var href=a.getAttribute('href')||'';return href.charAt(0)==='#'&&href.length>1?href.slice(1):null}).filter(Boolean);var missingTargets=Array.from(new Set(fragments.filter(function(id){return !document.getElementById(decodeURIComponent(id))})));out.push(missingTargets.length?'WARNING: Broken in-page links: '+missingTargets.map(function(id){return '#'+id}).join(', '):'PASS: In-page link targets exist.');var empty=Array.from(document.querySelectorAll('a[href]')).filter(function(a){return !a.getAttribute('href').trim()||a.getAttribute('href').trim()==='#'});out.push(empty.length?'WARNING: '+empty.length+' links have empty or placeholder destinations.':'PASS: No empty or placeholder link destinations.');out.push(forms.length?'INFO: Forms found; submit actions are not automatically triggered.':'INFO: No forms found.');var external=links.filter(function(a){try{return new URL(a.href,location.href).origin!==location.origin}catch(_){return false}});out.push('INFO: '+external.length+' external links identified; they are not opened or network-tested.');var safe=controls.filter(function(el){return el.getAttribute('data-jarvis-test-safe')==='true'});var tested=0;safe.forEach(function(el){try{var ev=new MouseEvent('click',{bubbles:true,cancelable:true,view:window});el.dispatchEvent(ev);tested++}catch(err){out.push('WARNING: Could not dispatch safe test event: '+(el.id||el.tagName)+'.')}});out.push(safe.length?'INFO: Dispatched non-native click events to '+tested+' explicitly opted-in safe controls.':'INFO: No controls opted in. Add data-jarvis-test-safe=\\\"true\\\" to controls safe to test.');out.push('INFO: Test events do not perform native navigation or form submission. Event handlers may still run; only mark controls whose handlers are safe for testing.');out.push('INFO: Structural and opted-in event audit only; it does not verify external services or server responses.');parent.postMessage({jarvisSmokeTest:token,results:out},'*')})})();<\\/script>";
+    const monitor=`<script>(function(){
+      var errors=[],warnings=[],clickListeners=new WeakSet(),originalAdd=EventTarget.prototype.addEventListener;
+      EventTarget.prototype.addEventListener=function(type,listener,options){if(type==="click")clickListeners.add(this);return originalAdd.call(this,type,listener,options)};
+      var originalError=console.error,originalWarn=console.warn;
+      console.error=function(){errors.push(Array.from(arguments).join(" ").slice(0,350));return originalError.apply(this,arguments)};
+      console.warn=function(){warnings.push(Array.from(arguments).join(" ").slice(0,350));return originalWarn.apply(this,arguments)};
+      window.addEventListener("error",function(e){errors.push("Runtime error: "+(e.message||"Unknown error")+" ("+(e.filename||"inline")+":"+e.lineno+")")});
+      window.addEventListener("unhandledrejection",function(e){errors.push("Unhandled promise rejection: "+String(e.reason&&e.reason.message||e.reason||"Unknown rejection"))});
+      window.addEventListener("message",function(e){
+        var token=e.data&&e.data.jarvisRunSmokeTest;if(!token)return;
+        var out=[],controls=Array.from(document.querySelectorAll('button,[role="button"],input[type="button"],input[type="submit"],input[type="reset"]'));
+        var forms=Array.from(document.forms),links=Array.from(document.querySelectorAll("a[href]")),images=Array.from(document.images);
+        out.push("INFO: "+controls.length+" controls, "+forms.length+" forms, "+links.length+" links, "+images.length+" images found.");
+        var unnamed=controls.filter(function(b){return !(b.innerText||b.value||b.getAttribute("aria-label")||b.title||"").trim()});
+        out.push(unnamed.length?"WARNING: "+unnamed.length+" controls have no accessible name.":"PASS: All controls have accessible names.");
+        var noListener=controls.filter(function(b){return !clickListeners.has(b)&&!b.onclick&&!b.hasAttribute("data-jarvis-test-safe")});
+        out.push(noListener.length?"INFO: "+noListener.length+" controls have no directly detectable click handler; delegated handlers may still exist.":"PASS: Controls have detectable or opted-in click behavior.");
+        var ids=Array.from(document.querySelectorAll("[id]")).map(function(n){return n.id}),dup=ids.filter(function(id,i){return ids.indexOf(id)!==i});
+        out.push(dup.length?"WARNING: Duplicate IDs: "+Array.from(new Set(dup)).join(", "):"PASS: No duplicate IDs.");
+        var missingAlt=images.filter(function(img){return !img.hasAttribute("alt")});
+        out.push(missingAlt.length?"WARNING: "+missingAlt.length+" images are missing alt attributes.":"PASS: All images have alt attributes.");
+        var broken=images.filter(function(img){return img.complete&&img.naturalWidth===0});
+        out.push(broken.length?"ERROR: "+broken.length+" image(s) failed to load: "+broken.map(function(img){return img.currentSrc||img.src}).join(", "):"PASS: No currently broken images detected.");
+        var fields=Array.from(document.querySelectorAll("input:not([type=hidden]),select,textarea"));
+        var unlabeled=fields.filter(function(el){return !(el.getAttribute("aria-label")||el.getAttribute("aria-labelledby")||(el.labels&&el.labels.length))});
+        out.push(unlabeled.length?"WARNING: "+unlabeled.length+" form fields have no associated label.":"PASS: Form fields have accessible labels.");
+        var invalid=fields.filter(function(el){return el.willValidate&&!el.checkValidity()});
+        out.push(invalid.length?"WARNING: "+invalid.length+" form fields currently fail native validation (often expected for empty required fields).":"PASS: No current native form validation errors.");
+        var badLinks=links.filter(function(a){return !a.textContent.trim()&&!a.getAttribute("aria-label")&&!a.querySelector("img[alt]")});
+        out.push(badLinks.length?"WARNING: "+badLinks.length+" links have no accessible name.":"PASS: Links have accessible names.");
+        var fragments=links.map(function(a){var h=a.getAttribute("href")||"";return h.charAt(0)==="#"&&h.length>1?h.slice(1):null}).filter(Boolean);
+        var missing=Array.from(new Set(fragments.filter(function(id){try{return !document.getElementById(decodeURIComponent(id))}catch(_){return true}})));
+        out.push(missing.length?"ERROR: Broken in-page link targets: "+missing.join(", "):"PASS: In-page link targets exist.");
+        var empty=links.filter(function(a){var h=(a.getAttribute("href")||"").trim();return !h||h==="#"});
+        out.push(empty.length?"WARNING: "+empty.length+" links have empty or placeholder destinations.":"PASS: No empty or placeholder link destinations.");
+        var safe=controls.filter(function(el){return el.getAttribute("data-jarvis-test-safe")==="true"}),tested=0;
+        safe.forEach(function(el){try{el.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window}));tested++}catch(err){errors.push("Could not dispatch opted-in click test: "+(el.id||el.tagName)+": "+err.message)}});
+        out.push(safe.length?"INFO: Dispatched non-native click events to "+tested+" explicitly opted-in safe controls.":"INFO: No controls opted in for click testing.");
+        out.push("INFO: Form submissions and navigation were not triggered. Opted-in click handlers may still run.");
+        out.push("INFO: External links and server/API responses are not network-tested.");
+        setTimeout(function(){errors.forEach(function(x){out.push("ERROR: "+x)});warnings.forEach(function(x){out.push("WARNING: "+x)});if(!errors.length)out.push("PASS: No console/runtime errors observed during this audit window.");parent.postMessage({jarvisSmokeTest:token,results:out},"*")},120);
+      });
+    })();<\/script>`;
     const scriptTag=monitor+"<script>\n"+safeJs+"\n<\/script>";
     let output=html;
     if(/<\/head\s*>/i.test(output))output=output.replace(/<\/head\s*>/i,styleTag+"\n</head>");
