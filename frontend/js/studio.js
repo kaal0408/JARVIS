@@ -168,7 +168,7 @@
     saveTimer=setTimeout(()=>saveProject(false)&&setCodeStatus("Project auto-saved in this browser."),700);
   });
   const editor=$("codeEditor");
-  const highlightCode=$("editorHighlight"),highlightPre=$("editorHighlight");
+  const highlightCode=$("editorHighlightCode"),highlightPre=$("editorHighlight");
   let highlightReady=false;
   function editorLanguage(){
     const ext=(activeFile.split(".").pop()||"").toLowerCase();
