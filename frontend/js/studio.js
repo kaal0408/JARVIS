@@ -20,7 +20,7 @@
     .studio-file-btn.active{border-color:#245eea;background:rgba(36,94,234,.1)}
     .studio-file-heading{display:flex;justify-content:space-between;gap:8px;margin:0 0 7px}
     .studio-editor-area{min-width:0}.studio-editor-area .studio-field{min-height:300px;height:100%;box-sizing:border-box}
-    .studio-highlight-wrap{position:relative;min-height:300px;border:1px solid #64748b;border-radius:9px;overflow:hidden;background:#101827;margin-bottom:8px}
+    .studio-completion{display:none;position:absolute;z-index:5;left:12px;bottom:12px;max-width:min(360px,calc(100% - 24px));max-height:190px;overflow:auto;background:#172033;color:#e5edf9;border:1px solid #64748b;border-radius:8px;box-shadow:0 8px 24px #0005;padding:5px}.studio-completion.open{display:block}.studio-completion button{display:block;width:100%;text-align:left;border:0;border-radius:5px;background:transparent;color:inherit;padding:7px 9px;font:12px ui-monospace,monospace;cursor:pointer}.studio-completion button[aria-selected="true"],.studio-completion button:hover{background:#29466d}\n    .studio-highlight-wrap{position:relative;min-height:300px;border:1px solid #64748b;border-radius:9px;overflow:hidden;background:#101827;margin-bottom:8px}
     .studio-highlight-wrap pre,.studio-highlight-wrap textarea{box-sizing:border-box;margin:0;width:100%;min-height:300px;height:100%;padding:12px;border:0;border-radius:0;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto;letter-spacing:normal}
     .studio-highlight-wrap pre{position:absolute;inset:0;pointer-events:none;color:#dbeafe;background:#101827}
     .studio-highlight-wrap pre code{font:inherit;color:inherit;background:transparent;text-shadow:none}
@@ -57,7 +57,7 @@
         <p id="codeSaveStatus" class="muted" role="status">Project files are saved locally in this browser.</p>
         <div class="studio-workspace">
           <aside class="studio-file-sidebar"><strong>PROJECT FILES</strong><div class="studio-row studio-file-actions"><button class="studio-btn" id="addProjectFile" type="button">+ Add</button><button class="studio-btn" id="renameProjectFile" type="button">Rename</button><button class="studio-btn" id="deleteProjectFile" type="button">Delete</button></div><div id="codeFileList" class="studio-file-list"></div><p class="muted">HTML, CSS and JavaScript run in the preview. Python is editable and downloadable.</p></aside>
-          <div class="studio-editor-area"><div class="studio-file-heading"><strong id="activeFileName">index.html</strong><span id="activeFileType">HTML</span></div><div class="studio-row studio-editor-tools"><button class="studio-btn" id="editorFind" type="button">Find</button><button class="studio-btn" id="editorReplace" type="button">Replace</button><button class="studio-btn" id="editorIndent" type="button">Indent</button><button class="studio-btn" id="editorOutdent" type="button">Outdent</button><span class="muted" id="editorPosition" aria-live="polite">Ln 1, Col 1</span></div><div class="studio-highlight-wrap" id="editorWrap"><pre id="editorHighlight" aria-hidden="true"><code id="editorHighlightCode"></code></pre><textarea id="codeEditor" class="studio-field" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Project file editor"></textarea></div><p class="muted">Shortcuts: Tab indent · Shift+Tab outdent · Ctrl/Cmd+F find · Ctrl/Cmd+H replace · Ctrl/Cmd+S save.</p></div>
+          <div class="studio-editor-area"><div class="studio-file-heading"><strong id="activeFileName">index.html</strong><span id="activeFileType">HTML</span></div><div class="studio-row studio-editor-tools"><button class="studio-btn" id="editorFind" type="button">Find</button><button class="studio-btn" id="editorReplace" type="button">Replace</button><button class="studio-btn" id="editorIndent" type="button">Indent</button><button class="studio-btn" id="editorOutdent" type="button">Outdent</button><select id="editorSnippet" class="studio-btn" aria-label="Code snippet"><option value="">Insert snippet…</option><option value="console">Console log</option><option value="function">Function</option><option value="event">Click event listener</option><option value="html">HTML starter</option><option value="media">CSS media query</option><option value="python">Python function</option></select><button class="studio-btn" id="insertSnippet" type="button">Insert</button><span class="muted" id="editorPosition" aria-live="polite">Ln 1, Col 1</span></div><div class="studio-highlight-wrap" id="editorWrap"><pre id="editorHighlight" aria-hidden="true"><code id="editorHighlightCode"></code></pre><div id="editorCompletion" class="studio-completion" role="listbox" aria-label="Code completion"></div><textarea id="codeEditor" class="studio-field" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Project file editor"></textarea></div><p class="muted">Shortcuts: Tab indent · Shift+Tab outdent · Ctrl/Cmd+F find · Ctrl/Cmd+H replace · Ctrl/Cmd+S save.</p></div>
         </div>
         <iframe id="codePreview" class="studio-preview" title="Code preview" sandbox="allow-scripts"></iframe>
         <p class="muted">Preview runs in a sandboxed frame. Do not run code you don't trust.</p>
@@ -191,6 +191,27 @@
   editor.addEventListener("input",refreshHighlight);
   editor.addEventListener("scroll",()=>{highlightPre.scrollTop=editor.scrollTop;highlightPre.scrollLeft=editor.scrollLeft;});
 
+  const completionBox=$("editorCompletion");
+  let completionItems=[],completionIndex=0;
+  const completionSets={javascript:["const","let","function","return","if","else","for","while","async","await","try","catch","console.log","document.querySelector","addEventListener","fetch","JSON.stringify"],typescript:["interface","type","const","let","function","return","async","await","Promise","string","number","boolean"],xml:["html","head","body","div","main","section","button","input","form","script","style","meta","title","a","img"],css:["display","flex","grid","position","margin","padding","color","background","border","width","height","font-size","@media","justify-content","align-items"],python:["def","class","return","if","elif","else","for","while","import","from","as","try","except","with","print","range"],json:["true","false","null"]};
+  function hideCompletions(){completionBox.classList.remove("open");completionBox.replaceChildren();completionItems=[];}
+  function showCompletions(){
+    const match=editor.value.slice(0,editor.selectionStart).match(/[A-Za-z_$][\\w$.-]*$/);
+    if(!match||match[0].length<2){hideCompletions();return;}
+    const prefix=match[0].toLowerCase(),words=[...(completionSets[editorLanguage()]||[]),...(completionSets.javascript||[])];
+    completionItems=[...new Set(words)].filter(word=>word.toLowerCase().startsWith(prefix)&&word.toLowerCase()!==prefix).slice(0,7);
+    if(!completionItems.length){hideCompletions();return;}
+    completionIndex=0;completionBox.replaceChildren();
+    completionItems.forEach((word,index)=>{const button=document.createElement("button");button.type="button";button.setAttribute("role","option");button.setAttribute("aria-selected",String(index===0));button.textContent=word;button.addEventListener("mousedown",event=>event.preventDefault());button.addEventListener("click",()=>applyCompletion(word));completionBox.appendChild(button);});
+    completionBox.classList.add("open");
+  }
+  function applyCompletion(word){
+    const match=editor.value.slice(0,editor.selectionStart).match(/[A-Za-z_$][\\w$.-]*$/);if(!match)return;
+    const start=editor.selectionStart-match[0].length;editor.setRangeText(word,start,editor.selectionEnd,"end");editor.dispatchEvent(new Event("input",{bubbles:true}));hideCompletions();editor.focus();refreshHighlight();updateEditorPosition();
+  }
+  const snippets={console:"console.log('JARVIS debug:', value);",function:"function myFunction() {\\n  // Your code here\\n  return true;\\n}",event:"document.querySelector('#myButton')?.addEventListener('click', () => {\\n  // Handle click\\n});",html:"<!doctype html>\\n<html lang=\"en\">\\n<head>\\n  <meta charset=\"UTF-8\">\\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\\n  <title>My page</title>\\n</head>\\n<body>\\n  <main></main>\\n</body>\\n</html>",media:"@media (max-width: 700px) {\\n  /* Responsive styles */\\n}",python:"def my_function(value):\\n    # Your code here\\n    return value"};
+  $("insertSnippet").addEventListener("click",()=>{const key=$("editorSnippet").value;if(!key||!snippets[key])return;replaceSelection(snippets[key]);$("editorSnippet").value="";refreshHighlight();editor.focus();});
+  editor.addEventListener("input",showCompletions);
   function updateEditorPosition(){
     const before=editor.value.slice(0,editor.selectionStart), lines=before.split("\\n");
     $("editorPosition").textContent="Ln "+lines.length+", Col "+(lines[lines.length-1].length+1);
@@ -231,6 +252,10 @@
   editor.addEventListener("click",updateEditorPosition);
   editor.addEventListener("keyup",updateEditorPosition);
   editor.addEventListener("keydown",event=>{
+    if((event.ctrlKey||event.metaKey)&&event.code==="Space"){event.preventDefault();showCompletions();return;}
+    if(completionBox.classList.contains("open")&&(event.key==="ArrowDown"||event.key==="ArrowUp")){event.preventDefault();completionIndex=(completionIndex+(event.key==="ArrowDown"?1:completionItems.length-1))%completionItems.length;[...completionBox.children].forEach((node,index)=>node.setAttribute("aria-selected",String(index===completionIndex)));return;}
+    if(completionBox.classList.contains("open")&&event.key==="Enter"){event.preventDefault();applyCompletion(completionItems[completionIndex]);return;}
+    if(event.key==="Escape"){hideCompletions();return;}
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="s"){event.preventDefault();saveProject();return;}
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="f"){event.preventDefault();findInEditor(false);return;}
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="h"){event.preventDefault();findInEditor(true);return;}
