@@ -1106,7 +1106,13 @@ async function localAnswer(raw) {
     try {
       const status = $("localAIStatus");
       if (status) status.textContent = "JARVIS is finishing the first Local AI setup. Please wait...";
-      await window.JARVIS_AI.initialize();
+      await Promise.race([
+        window.JARVIS_AI.initialize(),
+        new Promise((_, reject) => setTimeout(
+          () => reject(new Error("Local AI is taking too long to start on this device. It may not support the required model or the download may be stalled.")),
+          90000
+        ))
+      ]);
     } catch (error) {
       console.warn("Local AI startup failed:", error);
     }
@@ -1129,8 +1135,8 @@ async function localAnswer(raw) {
   }
 
   return answer(
-    "I'm running in local mode. I can manage tasks, notes, reminders and memories, calculate expressions, tell the time, show weather and news, and open web searches. The on-device AI model is started automatically; if it is still downloading, wait and try again. Type “What can you do?” to see my commands.",
-    "मैं लोकल मोड में चल रहा हूँ। मैं टास्क, नोट्स, रिमाइंडर, मेमोरी, गणना, समय, मौसम और समाचार में मदद कर सकता हूँ। On-device AI अपने आप शुरू होता है; यदि डाउनलोड जारी है, तो कृपया प्रतीक्षा करके दोबारा पूछें। कमांड देखने के लिए “What can you do?” लिखें।"
+    "I couldn't start the on-device AI in time. Your message is safe; please check the Local AI status in Settings. If it remains stuck, this device/browser may not support the model. Built-in JARVIS commands are still available.",
+    "On-device AI समय पर शुरू नहीं हो पाया। आपका संदेश सुरक्षित है। कृपया Settings में Local AI status देखें। यदि यह अटका रहे, तो आपका डिवाइस/ब्राउज़र इस मॉडल को support नहीं कर सकता। JARVIS के built-in commands अभी भी उपलब्ध हैं।"
   );
 }
 
