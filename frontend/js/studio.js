@@ -20,6 +20,19 @@
     .studio-file-btn.active{border-color:#245eea;background:rgba(36,94,234,.1)}
     .studio-file-heading{display:flex;justify-content:space-between;gap:8px;margin:0 0 7px}
     .studio-editor-area{min-width:0}.studio-editor-area .studio-field{min-height:300px;height:100%;box-sizing:border-box}
+    .studio-highlight-wrap{position:relative;min-height:300px;border:1px solid #64748b;border-radius:9px;overflow:hidden;background:#101827;margin-bottom:8px}
+    .studio-highlight-wrap pre,.studio-highlight-wrap textarea{box-sizing:border-box;margin:0;width:100%;min-height:300px;height:100%;padding:12px;border:0;border-radius:0;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto;letter-spacing:normal}
+    .studio-highlight-wrap pre{position:absolute;inset:0;pointer-events:none;color:#dbeafe;background:#101827}
+    .studio-highlight-wrap pre code{font:inherit;color:inherit;background:transparent;text-shadow:none}
+    .studio-highlight-wrap textarea{position:relative;display:block;resize:vertical;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:#fff;outline-offset:2px;z-index:1}
+    .studio-highlight-wrap textarea::selection{background:rgba(59,130,246,.38);-webkit-text-fill-color:transparent}
+    .studio-highlight-wrap .hljs-comment,.studio-highlight-wrap .hljs-quote{color:#94a3b8}
+    .studio-highlight-wrap .hljs-string,.studio-highlight-wrap .hljs-attr{color:#86efac}
+    .studio-highlight-wrap .hljs-keyword,.studio-highlight-wrap .hljs-selector-tag{color:#c4b5fd}
+    .studio-highlight-wrap .hljs-number,.studio-highlight-wrap .hljs-literal{color:#fbbf24}
+    .studio-highlight-wrap .hljs-title,.studio-highlight-wrap .hljs-function{color:#7dd3fc}
+    .studio-highlight-wrap .hljs-tag,.studio-highlight-wrap .hljs-name{color:#f9a8d4}
+    @media(max-width:700px){.studio-highlight-wrap,.studio-highlight-wrap pre,.studio-highlight-wrap textarea{min-height:260px}}
     @media(max-width:700px){.studio-workspace{grid-template-columns:1fr}.studio-file-list{display:flex;overflow-x:auto}.studio-file-btn{width:auto;min-width:110px}.studio-editor-area .studio-field{min-height:260px}}.studio-panel input,.studio-panel textarea{max-width:100%}
     @media(max-width:700px){.studio-grid{grid-template-columns:1fr}.studio-preview{height:260px}}
   `;
@@ -44,7 +57,7 @@
         <p id="codeSaveStatus" class="muted" role="status">Project files are saved locally in this browser.</p>
         <div class="studio-workspace">
           <aside class="studio-file-sidebar"><strong>PROJECT FILES</strong><div class="studio-row studio-file-actions"><button class="studio-btn" id="addProjectFile" type="button">+ Add</button><button class="studio-btn" id="renameProjectFile" type="button">Rename</button><button class="studio-btn" id="deleteProjectFile" type="button">Delete</button></div><div id="codeFileList" class="studio-file-list"></div><p class="muted">HTML, CSS and JavaScript run in the preview. Python is editable and downloadable.</p></aside>
-          <div class="studio-editor-area"><div class="studio-file-heading"><strong id="activeFileName">index.html</strong><span id="activeFileType">HTML</span></div><div class="studio-row studio-editor-tools"><button class="studio-btn" id="editorFind" type="button">Find</button><button class="studio-btn" id="editorReplace" type="button">Replace</button><button class="studio-btn" id="editorIndent" type="button">Indent</button><button class="studio-btn" id="editorOutdent" type="button">Outdent</button><span class="muted" id="editorPosition" aria-live="polite">Ln 1, Col 1</span></div><textarea id="codeEditor" class="studio-field" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Project file editor"></textarea><p class="muted">Shortcuts: Tab indent · Shift+Tab outdent · Ctrl/Cmd+F find · Ctrl/Cmd+H replace · Ctrl/Cmd+S save.</p></div>
+          <div class="studio-editor-area"><div class="studio-file-heading"><strong id="activeFileName">index.html</strong><span id="activeFileType">HTML</span></div><div class="studio-row studio-editor-tools"><button class="studio-btn" id="editorFind" type="button">Find</button><button class="studio-btn" id="editorReplace" type="button">Replace</button><button class="studio-btn" id="editorIndent" type="button">Indent</button><button class="studio-btn" id="editorOutdent" type="button">Outdent</button><span class="muted" id="editorPosition" aria-live="polite">Ln 1, Col 1</span></div><div class="studio-highlight-wrap" id="editorWrap"><pre id="editorHighlight" aria-hidden="true"><code id="editorHighlightCode"></code></pre><textarea id="codeEditor" class="studio-field" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Project file editor"></textarea></div><p class="muted">Shortcuts: Tab indent · Shift+Tab outdent · Ctrl/Cmd+F find · Ctrl/Cmd+H replace · Ctrl/Cmd+S save.</p></div>
         </div>
         <iframe id="codePreview" class="studio-preview" title="Code preview" sandbox="allow-scripts"></iframe>
         <p class="muted">Preview runs in a sandboxed frame. Do not run code you don't trust.</p>
@@ -136,7 +149,7 @@
   function switchFile(name) {
     if(!(name in projectFiles)) return;
     projectFiles[activeFile]=$("codeEditor").value;
-    activeFile=name; $("codeEditor").value=projectFiles[name]; renderFileList();
+    activeFile=name; $("codeEditor").value=projectFiles[name]; renderFileList(); refreshHighlight();
   }
   function saveProject(showMessage=true) {
     projectFiles[activeFile]=$("codeEditor").value;
@@ -149,12 +162,35 @@
     else {const legacy=localStorage.getItem("jarvis_code_studio_project_v1");if(legacy!==null)projectFiles["index.html"]=legacy;}
   } catch(error){setCodeStatus("Saved project could not be read. You can restore the starter files.");}
   if(!(activeFile in projectFiles)) activeFile=Object.keys(projectFiles)[0]||"index.html";
-  $("codeEditor").value=projectFiles[activeFile]; renderFileList();
+  $("codeEditor").value=projectFiles[activeFile]; renderFileList(); refreshHighlight();
   $("codeEditor").addEventListener("input",()=>{
     projectFiles[activeFile]=$("codeEditor").value;setCodeStatus("Unsaved changes…");clearTimeout(saveTimer);
     saveTimer=setTimeout(()=>saveProject(false)&&setCodeStatus("Project auto-saved in this browser."),700);
   });
   const editor=$("codeEditor");
+  const highlightCode=$("editorHighlight"),highlightPre=$("editorHighlight");
+  let highlightReady=false;
+  function editorLanguage(){
+    const ext=(activeFile.split(".").pop()||"").toLowerCase();
+    return ({html:"xml",htm:"xml",js:"javascript",mjs:"javascript",cjs:"javascript",css:"css",json:"json",py:"python",ts:"typescript",md:"markdown",sh:"bash",yml:"yaml",yaml:"yaml"}[ext]||"plaintext");
+  }
+  function refreshHighlight(){
+    if(!highlightCode)return;
+    const value=editor.value||" ";
+    highlightCode.textContent=value.endsWith("\\n")?value+" ":value;
+    highlightCode.className="language-"+editorLanguage();
+    if(window.hljs&&highlightReady){try{window.hljs.highlightElement(highlightCode);}catch(error){highlightCode.textContent=value;}}
+    highlightPre.scrollTop=editor.scrollTop;highlightPre.scrollLeft=editor.scrollLeft;
+  }
+  function loadSyntaxHighlighter(){
+    const css=document.createElement("link");css.rel="stylesheet";css.href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github-dark.min.css";document.head.appendChild(css);
+    const script=document.createElement("script");script.src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js";script.async=true;
+    script.onload=()=>{highlightReady=true;refreshHighlight();};script.onerror=()=>{highlightCode.textContent=editor.value;};document.head.appendChild(script);
+  }
+  loadSyntaxHighlighter();
+  editor.addEventListener("input",refreshHighlight);
+  editor.addEventListener("scroll",()=>{highlightPre.scrollTop=editor.scrollTop;highlightPre.scrollLeft=editor.scrollLeft;});
+
   function updateEditorPosition(){
     const before=editor.value.slice(0,editor.selectionStart), lines=before.split("\\n");
     $("editorPosition").textContent="Ln "+lines.length+", Col "+(lines[lines.length-1].length+1);
@@ -337,7 +373,7 @@
       if(!window.confirm(description+"\n\nFiles to replace:\n"+preview+"\n\nApply these changes? Your current files will be replaced.")){$("codeAnswer").textContent="Changes were not applied.";return;}
       changes.forEach(([name,content])=>{projectFiles[name]=content;});
       $("codeEditor").value=projectFiles[activeFile]||"";
-      renderFileList();saveProject();
+      renderFileList();refreshHighlight();saveProject();
       $("codeAnswer").textContent=description+"\n\nUpdated files:\n"+preview+"\n\nReview the changes and press Run preview to test.";
     }catch(error){
       $("codeAnswer").textContent="Project update failed: "+error.message+"\nYour existing project files were not changed.";
