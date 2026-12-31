@@ -1099,20 +1099,42 @@ async function localAnswer(raw) {
     return answer("You're welcome!", "आपका स्वागत है!");
   }
 
-  // Use the automatically-started on-device model for open-ended questions.
+  // Wait for model startup while allowing slow downloads to continue.
+// A timeout is triggered only after a long period with no progress, or a hard
+// safety limit. The initialization promise is shared and is not cancelled.
+async function waitForLocalAIStartup() {
+  const ai = window.JARVIS_AI;
+  if (!ai) return false;
+  const startup = ai.initialize();
+  const startedAt = Date.now();
+  const maxStartupMs = 20 * 60 * 1000;
+  const maxIdleMs = 3 * 60 * 1000;
+
+  while (true) {
+    if (ai.isReady?.()) return true;
+    if (Date.now() - startedAt > maxStartupMs) {
+      throw new Error("Local AI startup exceeded the 20-minute safety limit. Check your connection and try again.");
+    }
+    const lastProgressAt = ai.getLastProgressAt?.() || startedAt;
+    if (Date.now() - lastProgressAt > maxIdleMs) {
+      throw new Error("Local AI has made no progress for 3 minutes. Check your connection and Local AI status, then retry.");
+    }
+    const completed = await Promise.race([
+      startup.then(value => ({ done: true, value })),
+      new Promise(resolve => setTimeout(() => resolve({ done: false }), 1000))
+    ]);
+    if (completed.done) return Boolean(completed.value);
+  }
+}
+
+// Use the automatically-started on-device model for open-ended questions.
   // If a user asks before the first model download finishes, wait for that same startup.
   // Deterministic commands above always take priority.
   if (window.JARVIS_AI && !window.JARVIS_AI.isReady?.()) {
     try {
       const status = $("localAIStatus");
       if (status) status.textContent = "JARVIS is finishing the first Local AI setup. Please wait...";
-      await Promise.race([
-        window.JARVIS_AI.initialize(),
-        new Promise((_, reject) => setTimeout(
-          () => reject(new Error("Local AI is taking too long to start on this device. It may not support the required model or the download may be stalled.")),
-          90000
-        ))
-      ]);
+      await waitForLocalAIStartup();
     } catch (error) {
       console.warn("Local AI startup failed:", error);
     }
