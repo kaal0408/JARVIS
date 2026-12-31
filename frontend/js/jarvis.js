@@ -268,26 +268,31 @@ function linkifyText(value) {
   output += linkifyPlainText(source.slice(lastIndex));
   return output;
 }
+function renderMessageText(message) {
+  const source = String(message.text || "");
+  const fence = new RegExp("```([a-zA-Z0-9_+#.-]*)[ \\t]*\\n?([\\s\\S]*?)```", "g");
+  let output = "", last = 0, index = 0, match;
+  while ((match = fence.exec(source)) !== null) {
+    output += linkifyText(source.slice(last, match.index));
+    const language = escapeHTML(match[1] || "code");
+    const code = match[2].replace(/^\\n|\\n$/g, "");
+    output += '<div class="jarvis-code-block"><div class="jarvis-code-head"><span>' + language +
+      '</span><button type="button" data-copy-code="' + escapeHTML(message.id) + '" data-code-index="' + index +
+      '">Copy Code</button></div><pre><code>' + escapeHTML(code) + '</code></pre></div>';
+    last = fence.lastIndex; index++;
+  }
+  output += linkifyText(source.slice(last));
+  return output.replace(/\\n/g, "<br>");
+}
+
 function messageHTML(message) {
   const isUser = message.role === "user";
-
-  return `
-    <div class="message ${isUser ? "user-message" : "assistant-message"}">
-      <div class="avatar">${isUser ? "U" : "J"}</div>
-      <div class="message-content">
-        <div class="message-name">
-          ${isUser ? "YOU" : escapeHTML(data.settings.assistantName)}
-        </div>
-        <div class="message-bubble">${linkifyText(message.text)}</div>
-        ${isUser ? "" : `
-          <div class="message-tools">
-            <button data-speak="${escapeHTML(message.id)}">🔊 Speak</button>
-            <button data-copy="${escapeHTML(message.id)}">Copy</button>
-          </div>
-        `}
-      </div>
-    </div>
-  `;
+  return `<div class="message ${isUser ? "user-message" : "assistant-message"}">` +
+    `<div class="avatar">${isUser ? "U" : "J"}</div><div class="message-content">` +
+    `<div class="message-name">${isUser ? "YOU" : escapeHTML(data.settings.assistantName)}</div>` +
+    `<div class="message-bubble">${renderMessageText(message)}</div>` +
+    (isUser ? "" : `<div class="message-tools"><button data-speak="${escapeHTML(message.id)}">🔊 Speak</button><button data-copy="${escapeHTML(message.id)}">Copy Reply</button></div>`) +
+    `</div></div>`;
 }
 
 function renderChat() {
@@ -938,7 +943,6 @@ async function localAnswer(raw) {
 
   // Code-generation requests should reach the AI model, not the local command fallback.
   const codeRequest = /\b(make|create|build|write|generate|develop|code|program|debug|fix)\b.{0,90}\b(calculator|website|webpage|html|css|javascript|python|app|script|code|program)\b|\b(calculator|website|webpage|html|css|javascript|python|app|script)\b.{0,90}\b(make|create|build|write|generate|code)\b|कोड|प्रोग्राम बनाओ/i.test(lower);
-  if (codeRequest && typeof window.showStudio === "function") window.showStudio("code");
   if (codeRequest && !window.JARVIS_AI?.isReady?.()) {
     return answer(
       "I opened Code Studio. To generate code, first enable the on-device AI model in Settings → Website AI model. After it finishes loading, return here and ask again. No paid ChatGPT or Gemini API is used.",
@@ -1470,6 +1474,9 @@ function setupEvents() {
   $("chat")?.addEventListener("click", event => {
     const speakId = event.target.closest("[data-speak]")?.dataset.speak;
     const copyId = event.target.closest("[data-copy]")?.dataset.copy;
+    const codeButton = event.target.closest("[data-copy-code]");
+    const codeId = codeButton?.dataset.copyCode;
+    const codeIndex = Number(codeButton?.dataset.codeIndex);
     const chat = getCurrentChat();
     if (!chat) return;
 
@@ -1480,17 +1487,22 @@ function setupEvents() {
 
     if (copyId) {
       const message = chat.messages.find(item => item.id === copyId);
+      if (message) copyText(message.text, event.target.closest("[data-copy]"));
+    }
+    if (codeId && Number.isInteger(codeIndex) && codeIndex >= 0) {
+      const message = chat.messages.find(item => item.id === codeId);
       if (message) {
-        if (navigator.clipboard?.writeText) {
-          navigator.clipboard.writeText(message.text)
-            .then(() => alert("Copied."))
-            .catch(() => alert("Copy unavailable."));
-        } else {
-          alert("Clipboard is not supported in this browser.");
-        }
+        const blocks = [...String(message.text || "").matchAll(new RegExp("```[a-zA-Z0-9_+#.-]*[ \\t]*\\n?([\\s\\S]*?)```", "g"))];
+        if (blocks[codeIndex]) copyText(blocks[codeIndex][1].replace(/^\\n|\\n$/g, ""), codeButton);
       }
     }
   });
+  function copyText(value, button) {
+    if (!navigator.clipboard?.writeText) { alert("Clipboard is not supported in this browser."); return; }
+    navigator.clipboard.writeText(value).then(() => {
+      if (button) { const original = button.textContent; button.textContent = "Copied!"; setTimeout(() => button.textContent = original, 1400); }
+    }).catch(() => alert("Copy unavailable."));
+  }
 
   $("historyList")?.addEventListener("click", event => {
     const button = event.target.closest("[data-chat-id]");
