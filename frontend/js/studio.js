@@ -44,7 +44,7 @@
         <p id="codeSaveStatus" class="muted" role="status">Project files are saved locally in this browser.</p>
         <div class="studio-workspace">
           <aside class="studio-file-sidebar"><strong>PROJECT FILES</strong><div class="studio-row studio-file-actions"><button class="studio-btn" id="addProjectFile" type="button">+ Add</button><button class="studio-btn" id="renameProjectFile" type="button">Rename</button><button class="studio-btn" id="deleteProjectFile" type="button">Delete</button></div><div id="codeFileList" class="studio-file-list"></div><p class="muted">HTML, CSS and JavaScript run in the preview. Python is editable and downloadable.</p></aside>
-          <div class="studio-editor-area"><div class="studio-file-heading"><strong id="activeFileName">index.html</strong><span id="activeFileType">HTML</span></div><textarea id="codeEditor" class="studio-field" spellcheck="false" aria-label="Project file editor"></textarea></div>
+          <div class="studio-editor-area"><div class="studio-file-heading"><strong id="activeFileName">index.html</strong><span id="activeFileType">HTML</span></div><div class="studio-row studio-editor-tools"><button class="studio-btn" id="editorFind" type="button">Find</button><button class="studio-btn" id="editorReplace" type="button">Replace</button><button class="studio-btn" id="editorIndent" type="button">Indent</button><button class="studio-btn" id="editorOutdent" type="button">Outdent</button><span class="muted" id="editorPosition" aria-live="polite">Ln 1, Col 1</span></div><textarea id="codeEditor" class="studio-field" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Project file editor"></textarea><p class="muted">Shortcuts: Tab indent · Shift+Tab outdent · Ctrl/Cmd+F find · Ctrl/Cmd+H replace · Ctrl/Cmd+S save.</p></div>
         </div>
         <iframe id="codePreview" class="studio-preview" title="Code preview" sandbox="allow-scripts"></iframe>
         <p class="muted">Preview runs in a sandboxed frame. Do not run code you don't trust.</p>
@@ -153,6 +153,57 @@
   $("codeEditor").addEventListener("input",()=>{
     projectFiles[activeFile]=$("codeEditor").value;setCodeStatus("Unsaved changes…");clearTimeout(saveTimer);
     saveTimer=setTimeout(()=>saveProject(false)&&setCodeStatus("Project auto-saved in this browser."),700);
+  });
+  const editor=$("codeEditor");
+  function updateEditorPosition(){
+    const before=editor.value.slice(0,editor.selectionStart), lines=before.split("\\n");
+    $("editorPosition").textContent="Ln "+lines.length+", Col "+(lines[lines.length-1].length+1);
+  }
+  function replaceSelection(text){const start=editor.selectionStart,end=editor.selectionEnd;editor.setRangeText(text,start,end,"end");editor.dispatchEvent(new Event("input",{bubbles:true}));updateEditorPosition();}
+  function indentSelection(outdent=false){
+    const start=editor.selectionStart,end=editor.selectionEnd,value=editor.value;
+    const lineStart=value.lastIndexOf("\\n",Math.max(0,start-1))+1;
+    const selected=value.slice(lineStart,end), rows=selected.split("\\n");
+    const updated=rows.map(line=>outdent?line.replace(/^ {1,2}|^\\t/,""): "  "+line).join("\\n");
+    editor.setRangeText(updated,lineStart,end,"select");
+    editor.dispatchEvent(new Event("input",{bubbles:true}));updateEditorPosition();
+  }
+  function findInEditor(replace=false){
+    const needle=window.prompt(replace?"Find text to replace:":"Find text:");
+    if(needle===null||!needle)return;
+    if(replace){
+      const replacement=window.prompt("Replace with:","");
+      if(replacement===null)return;
+      const count=editor.value.split(needle).length-1;
+      if(!count){window.alert("No matches found.");return;}
+      if(!window.confirm("Replace "+count+" occurrence(s)?"))return;
+      editor.value=editor.value.split(needle).join(replacement);
+      editor.dispatchEvent(new Event("input",{bubbles:true}));
+      window.alert("Replaced "+count+" occurrence(s).");
+    }else{
+      const from=editor.selectionEnd;
+      let at=editor.value.indexOf(needle,from);
+      if(at<0)at=editor.value.indexOf(needle);
+      if(at<0){window.alert("No matches found.");return;}
+      editor.focus();editor.setSelectionRange(at,at+needle.length);updateEditorPosition();
+    }
+  }
+  $("editorFind").onclick=()=>findInEditor(false);
+  $("editorReplace").onclick=()=>findInEditor(true);
+  $("editorIndent").onclick=()=>indentSelection(false);
+  $("editorOutdent").onclick=()=>indentSelection(true);
+  editor.addEventListener("click",updateEditorPosition);
+  editor.addEventListener("keyup",updateEditorPosition);
+  editor.addEventListener("keydown",event=>{
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="s"){event.preventDefault();saveProject();return;}
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="f"){event.preventDefault();findInEditor(false);return;}
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="h"){event.preventDefault();findInEditor(true);return;}
+    if(event.key==="Tab"){event.preventDefault();indentSelection(event.shiftKey);return;}
+    if(event.key==="Enter"){
+      const start=editor.selectionStart,lineStart=editor.value.lastIndexOf("\\n",start-1)+1;
+      const indent=(editor.value.slice(lineStart,start).match(/^\\s*/)||[""])[0];
+      event.preventDefault();replaceSelection("\\n"+indent);
+    }
   });
   function logDiagnostic(message) {
     const panel=$("projectConsole");
