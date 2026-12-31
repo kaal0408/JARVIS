@@ -135,7 +135,7 @@ async function initializeInternal() {
   }
 }
 
-async function reply(prompt, language, history) {
+async function reply(prompt, language, history, options = {}) {
   if (!engine) return "";
   const lang = language === "hi" ? "Hindi" : "English";
   const codingRequest = /code|coding|program|debug|function|script|html|css|javascript|typescript|python|java|sql|react|node.js|website|कोड|प्रोग्राम|बग ठीक/i.test(prompt);
@@ -147,7 +147,7 @@ async function reply(prompt, language, history) {
         (codingRequest ? " This is a coding task; prioritize complete, correct implementation." : "")
     },
     ...(Array.isArray(history) ? history.slice(-6) : []),
-    { role: "user", content: String(prompt || "").slice(0, 1800) }
+    { role: "user", content: String(prompt || "").slice(0, Math.max(1800, Math.min(12000, Number(options.maxInputChars) || 1800))) }
   ];
 
   const result = await engine.chat.completions.create({
