@@ -243,7 +243,7 @@
     try{
       const raw=await ai.reply(prompt,$("language")?.value||"en",[]);
       let suggestion=String(raw||"").trim();
-      suggestion=suggestion.replace(/^`{3}[a-zA-Z0-9_+#.-]*\\s*/, "").replace(/\\s*`{3}$/,"");
+      suggestion=suggestion.replace(/^``[a-zA-Z0-9_+#.-]*\s*/, "").replace(/\s*``$/,"");
       if(!suggestion)throw new Error("The local model returned an empty completion.");
       if(suggestion.length>12000)throw new Error("Completion was too long. Try placing the cursor closer to the code you want completed.");
       pendingAICompletion={file,source,caret,suggestion};
@@ -312,8 +312,6 @@
   editor.addEventListener("click",updateEditorPosition);
   editor.addEventListener("keyup",updateEditorPosition);
   editor.addEventListener("keydown",event=>{
-    if((event.ctrlKey||event.metaKey)&&event.shiftKey&&event.code==="Space"){event.preventDefault();requestAICompletion();return;}
-    if((event.ctrlKey||event.metaKey)&&!event.shiftKey&&event.code==="Space"){event.preventDefault();showCompletions();return;}
     if((event.ctrlKey||event.metaKey)&&event.shiftKey&&event.code==="Space"){event.preventDefault();requestAICompletion();return;}
     if(completionBox.classList.contains("open")&&(event.key==="ArrowDown"||event.key==="ArrowUp")){event.preventDefault();completionIndex=(completionIndex+(event.key==="ArrowDown"?1:completionItems.length-1))%completionItems.length;[...completionBox.children].forEach((node,index)=>node.setAttribute("aria-selected",String(index===completionIndex)));return;}
     if(completionBox.classList.contains("open")&&event.key==="Enter"){event.preventDefault();applyCompletion(completionItems[completionIndex]);return;}
