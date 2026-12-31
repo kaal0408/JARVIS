@@ -42,6 +42,7 @@ let listening = false;
 let voiceLoopEnabled = false;
 let installPrompt = null;
 let sending = false;
+let pendingWeatherChart = false;
 
 const makeId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -898,15 +899,35 @@ async function localAnswer(raw) {
       : ($("language")?.value || data.settings.language || "en");
 
   if (!text) return answer("Please type something.", "कृपया कुछ लिखें।");
+  // Complete a weather-chart request when the user supplies the city.
+  if (pendingWeatherChart) {
+    const chartCity = text
+      .replace(/^(in|for|city)\\s+/i, "")
+      .replace(/\\s+(for|next)\\s+\\d+\\s+days?.*$/i, "")
+      .trim();
+    if (!chartCity || /^(today|tomorrow|3 days|next week)$/i.test(chartCity)) {
+      return answer("Please send a city name, for example Jaipur.", "कृपया शहर का नाम लिखें, जैसे जयपुर।");
+    }
+    pendingWeatherChart = false;
+    const weatherData = await fetchJSON("/api/live/weather?city=" + encodeURIComponent(chartCity));
+    if (typeof window.renderWeatherChart === "function") {
+      await window.renderWeatherChart(weatherData);
+      const place = weatherData.location?.name || chartCity;
+      return answer("Weather chart created for " + place + " (3-day forecast). Open Chart Studio to view or download it.", place + " के लिए 3-दिन का मौसम चार्ट बना दिया है। इसे देखने या डाउनलोड करने के लिए Chart Studio खोलें।");
+    }
+    return answer("Weather data was retrieved, but Chart Studio is not ready. Please refresh and try again.", "मौसम का डेटा मिल गया, लेकिन Chart Studio तैयार नहीं है। कृपया पेज रीफ्रेश करके दोबारा कोशिश करें।");
+  }
+
 
   // Route chart requests before weather lookup: "weather chart" is not a city.
   const chartRequest = /\b(chart|graph|plot|visuali[sz]e|bar graph|line graph|pie chart)\b|चार्ट|ग्राफ/i.test(lower);
   if (chartRequest) {
     if (typeof window.showStudio === "function") window.showStudio("chart");
     if (/\b(weather|forecast|temperature|rain|humidity)\b|मौसम|बारिश|तापमान/i.test(lower)) {
+      pendingWeatherChart = true;
       return answer(
-        "I can make a weather chart. Which city should I use, and should it show the next 3 days or a longer period?",
-        "मैं मौसम का चार्ट बना सकता हूँ। किस शहर का और अगले 3 दिनों का या अधिक समय का चार्ट चाहिए?"
+        "I can make a 3-day weather chart. Which city should I use? For example: Jaipur.",
+        "मैं 3-दिन का मौसम चार्ट बना सकता हूँ। किस शहर का उपयोग करूँ? उदाहरण: जयपुर।"
       );
     }
     return answer(
