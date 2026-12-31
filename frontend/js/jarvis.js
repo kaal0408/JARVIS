@@ -291,7 +291,7 @@ function messageHTML(message) {
     `<div class="avatar">${isUser ? "U" : "J"}</div><div class="message-content">` +
     `<div class="message-name">${isUser ? "YOU" : escapeHTML(data.settings.assistantName)}</div>` +
     `<div class="message-bubble">${renderMessageText(message)}</div>` +
-    (isUser ? "" : `<div class="message-tools"><button data-speak="${escapeHTML(message.id)}">🔊 Speak</button><button data-copy="${escapeHTML(message.id)}">Copy Reply</button></div>`) +
+    (isUser ? "" : `<div class="message-tools"><button type="button" class="speech-icon-btn" data-speak="${escapeHTML(message.id)}" title="Speak this reply" aria-label="Speak this reply">🔊</button><button type="button" class="speech-icon-btn" data-stop-speech title="Stop speaking" aria-label="Stop speaking">🔇</button><button data-copy="${escapeHTML(message.id)}">Copy Reply</button></div>`) +
     `</div></div>`;
 }
 
@@ -1619,12 +1619,14 @@ function setupEvents() {
   });
 
   $("chat")?.addEventListener("click", event => {
+    const stopSpeech = event.target.closest("[data-stop-speech]");
     const speakId = event.target.closest("[data-speak]")?.dataset.speak;
     const copyId = event.target.closest("[data-copy]")?.dataset.copy;
     const codeButton = event.target.closest("[data-copy-code]");
     const codeId = codeButton?.dataset.copyCode;
     const codeIndex = Number(codeButton?.dataset.codeIndex);
     const chat = getCurrentChat();
+    if (stopSpeech) stopSpeaking();
     if (!chat) return;
 
     if (speakId) {
