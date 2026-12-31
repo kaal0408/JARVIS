@@ -221,24 +221,42 @@
     const ai=window.JARVIS_AI;
     if(!ai?.reply){setCodeStatus("Local AI engine is not available yet.");return;}
     if(!ai.isReady?.()){setCodeStatus("Local AI is still loading. Wait until Settings shows Local AI Ready, then try again.");return;}
+    projectFiles[activeFile]=editor.value;
     const source=editor.value, caret=editor.selectionStart, file=activeFile;
-    const before=source.slice(Math.max(0,caret-1500),caret);
-    const after=source.slice(caret,Math.min(source.length,caret+900));
+    const before=source.slice(Math.max(0,caret-650),caret);
+    const after=source.slice(caret,Math.min(source.length,caret+320));
     const language=editorLanguage();
+    const fileNames=Object.keys(projectFiles).filter(name=>name!==file);
+    const referenced=fileNames.filter(name=>{
+      const base=name.replace(/\\.[^.]+$/,"");
+      return source.includes(name)||source.includes(base);
+    });
+    const ranked=fileNames.sort((a,b)=>{
+      const score=name=>(referenced.includes(name)?10:0)+
+        (name.split(".").pop()===file.split(".").pop()?2:0)+
+        (/(config|route|api|util|style|script|index|app)/i.test(name)?1:0);
+      return score(b)-score(a);
+    });
+    const related=ranked.slice(0,2).map(name=>{
+      const content=projectFiles[name]||"";
+      return name+": "+content.slice(0,260)+(content.length>260?" …":"");
+    }).join("\\n");
     const prompt=[
-      "You are an inline code-completion engine inside JARVIS Code Studio.",
-      "Complete the code exactly at the cursor. Return only the code to insert at the cursor; no markdown fences, explanations, labels, or repeated surrounding code.",
-      "Continue the current syntax and indentation. Prefer a small, correct completion over rewriting existing code. Do not close or duplicate constructs that are already closed in the following context.",
-      "File: "+file+"; language: "+language,
-      "CODE BEFORE CURSOR:",
-      before || "(start of file)",
-      "<<< CURSOR >>>",
-      "CODE AFTER CURSOR:",
-      after || "(end of file)"
+      "You are JARVIS, a project-aware inline code completion engine.",
+      "Return only code to insert at the cursor. No fences, explanations, labels, or repeated context.",
+      "Complete a small, correct continuation. Respect existing code and related-file APIs, names, styles and conventions. Do not duplicate code already after the cursor.",
+      "Current file: "+file+" ("+language+"). Workspace files: "+Object.keys(projectFiles).join(", "),
+      "RELATED PROJECT CONTEXT (may be empty):",
+      related||"(no other file context)",
+      "BEFORE CURSOR:",
+      before||"(start)",
+      "<<<CURSOR>>>",
+      "AFTER CURSOR:",
+      after||"(end)"
     ].join("\\n\\n");
     const button=$("aiComplete");
     button.disabled=true;button.textContent="Generating…";
-    setCodeStatus("Local AI is generating a completion from the surrounding code…");
+    setCodeStatus("Local AI is checking the current file and related workspace files…");
     clearAICompletion();
     try{
       const raw=await ai.reply(prompt,$("language")?.value||"en",[]);
