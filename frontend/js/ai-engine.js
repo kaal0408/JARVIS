@@ -46,10 +46,13 @@ async function initialize() {
           const webllm = await import("https://esm.run/@mlc-ai/web-llm");
           const availableModels = webllm.prebuiltAppConfig?.model_list || [];
           const supportsF16 = adapter.features?.has("shader-f16");
-          // Prioritize Qwen2.5-Coder for programming and general chat.
+          // Prioritize Qwen2.5-Coder, but select only an ID present in this WebLLM build.
           const preferredModels = supportsF16
             ? ["Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC", "Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC", "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", "SmolLM2-360M-Instruct-q4f16_1-MLC"]
             : ["Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC", "Qwen2.5-Coder-0.5B-Instruct-q4f32_1-MLC", "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", "SmolLM2-360M-Instruct-q4f32_1-MLC"];
+          const modelId = preferredModels.find(id =>
+            availableModels.some(model => model.model_id === id)
+          );
 
           if (modelId) {
             engine = await webllm.CreateMLCEngine(modelId, {
