@@ -39,7 +39,8 @@
         <button class="active" data-tab="code">Code Studio</button><button data-tab="brain">AI Brain</button><button data-tab="pdf">PDF Studio</button><button data-tab="chart">Chart Studio</button><button data-tab="agent">AI Agent</button>
       </div>
       <div id="studio-code" class="studio-panel active">
-        <div class="studio-row"><button class="studio-btn primary" id="runCode">Run preview</button><button class="studio-btn" id="saveCode">Save project</button><button class="studio-btn" id="downloadCode">Download current file</button><button class="studio-btn" id="downloadProject">Download all files</button><button class="studio-btn" id="downloadProjectZip">Export ZIP</button><button class="studio-btn" id="resetCode">Restore starter</button><button class="studio-btn" id="askCode">Ask JARVIS to improve</button></div>
+        <div class="studio-row"><button class="studio-btn primary" id="runCode">Run preview</button><button class="studio-btn" id="saveCode">Save project</button><button class="studio-btn" id="downloadCode">Download current file</button><button class="studio-btn" id="downloadProject">Download all files</button><button class="studio-btn" id="downloadProjectZip">Export ZIP</button><button class="studio-btn" id="resetCode">Restore starter</button><button class="studio-btn primary" id="askCode">Ask JARVIS to improve project</button></div>
+        <textarea id="projectTask" class="studio-field" style="min-height:76px" placeholder="Describe what you want JARVIS to build, fix or improve across the whole project..."></textarea>
         <p id="codeSaveStatus" class="muted" role="status">Project files are saved locally in this browser.</p>
         <div class="studio-workspace">
           <aside class="studio-file-sidebar"><strong>PROJECT FILES</strong><div class="studio-row studio-file-actions"><button class="studio-btn" id="addProjectFile" type="button">+ Add</button><button class="studio-btn" id="renameProjectFile" type="button">Rename</button><button class="studio-btn" id="deleteProjectFile" type="button">Delete</button></div><div id="codeFileList" class="studio-file-list"></div><p class="muted">HTML, CSS and JavaScript run in the preview. Python is editable and downloadable.</p></aside>
@@ -187,7 +188,52 @@
     finally{button.disabled=false;button.textContent="Export ZIP";}
   };
   async function ask(prompt,target){const ai=window.JARVIS_AI;if(!ai?.reply){target.textContent="AI model is not ready. Enable it in Settings → Website AI model.";return;}target.textContent="Thinking...";try{const lang=$("language")?.value||"en";target.textContent=await ai.reply(prompt,lang,[]);}catch(e){target.textContent="AI error: "+e.message;}}
-  $("askCode").onclick=()=>ask("Review and improve this code. Return the complete corrected code and explain important changes:\n"+$("codeEditor").value,$("codeAnswer"));
+  $("askCode").onclick=async()=>{
+    projectFiles[activeFile]=$("codeEditor").value;
+    const task=$("projectTask").value.trim();
+    if(!task){$("codeAnswer").textContent="Describe the change you want across the project first.";return;}
+    const ai=window.JARVIS_AI;
+    if(!ai?.reply){$("codeAnswer").textContent="AI model is not ready. Enable it in Settings → Website AI model.";return;}
+    const names=Object.keys(projectFiles);
+    if(names.length>12){$("codeAnswer").textContent="This project has more than 12 files. Temporarily remove or split files so the local model can review the project safely.";return;}
+    const snapshot=Object.fromEntries(names.map(name=>[name,projectFiles[name]]));
+    const prompt=[
+      "You are the coding assistant inside JARVIS Code Studio.",
+      "Apply the user's requested change to the COMPLETE MULTI-FILE PROJECT, considering dependencies between files.",
+      "Return ONLY valid JSON, with this exact shape:",
+      '{"summary":"short explanation","files":{"filename.ext":"complete updated file contents"}}',
+      "Include only files that need changes. Each files value must contain the complete replacement contents, not a patch or placeholder.",
+      "Do not use markdown fences. Do not invent files unless necessary. Never include explanations outside JSON.",
+      "USER REQUEST:",task,
+      "CURRENT PROJECT FILES:",JSON.stringify(snapshot)
+    ].join("\n\n");
+    $("codeAnswer").textContent="JARVIS is reviewing "+names.length+" project files…";
+    $("askCode").disabled=true;
+    try{
+      const language=$("language")?.value||"en";
+      const raw=await ai.reply(prompt,language,[]);
+      const cleaned=String(raw).trim().replace(/^\`\`\`(?:json)?\s*/i,"").replace(/\s*\`\`\`$/,"");
+      const result=JSON.parse(cleaned);
+      if(!result||typeof result!=="object"||!result.files||typeof result.files!=="object"||Array.isArray(result.files))throw new Error("The model did not return the required project JSON. Try a smaller request.");
+      const changes=Object.entries(result.files);
+      if(!changes.length)throw new Error("The model returned no file changes.");
+      if(changes.length>12)throw new Error("The model returned too many file changes.");
+      for(const [name,content] of changes){
+        if(!validProjectFilename(name)||typeof content!=="string"||content.length>250000)throw new Error("Invalid or oversized file returned: "+name);
+      }
+      const unknown=changes.filter(([name])=>!Object.prototype.hasOwnProperty.call(snapshot,name));
+      if(unknown.length)throw new Error("JARVIS proposed new files ("+unknown.map(x=>x[0]).join(", ")+"). Add them manually first, then retry.");
+      const description=typeof result.summary==="string"?result.summary:"Project changes are ready.";
+      const preview=changes.map(([name,content])=>"• "+name+" ("+content.length+" characters)").join("\n");
+      if(!window.confirm(description+"\n\nFiles to replace:\n"+preview+"\n\nApply these changes? Your current files will be replaced.")){$("codeAnswer").textContent="Changes were not applied.";return;}
+      changes.forEach(([name,content])=>{projectFiles[name]=content;});
+      $("codeEditor").value=projectFiles[activeFile]||"";
+      renderFileList();saveProject();
+      $("codeAnswer").textContent=description+"\n\nUpdated files:\n"+preview+"\n\nReview the changes and press Run preview to test.";
+    }catch(error){
+      $("codeAnswer").textContent="Project update failed: "+error.message+"\nYour existing project files were not changed.";
+    }finally{$("askCode").disabled=false;}
+  };
   $("brainAsk").onclick=()=>ask($("brainPrompt").value,$("brainAnswer"));
   let pdfText="";
   $("readPdf").onclick=async()=>{const file=$("pdfFile").files[0];if(!file){$("pdfOutput").textContent="Choose a PDF first.";return;}try{$("pdfOutput").textContent="Loading PDF reader...";const pdfjs=await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";const doc=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;let text="";for(let i=1;i<=doc.numPages;i++){const page=await doc.getPage(i);const c=await page.getTextContent();text+="\n\n[Page "+i+"]\n"+c.items.map(x=>x.str).join(" ");}pdfText=text;$("pdfOutput").textContent=text.slice(0,18000)+(text.length>18000?"\n\n[Text preview truncated]":"");}catch(e){$("pdfOutput").textContent="Could not read PDF: "+e.message;}};
