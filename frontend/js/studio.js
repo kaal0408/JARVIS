@@ -123,12 +123,12 @@
     const html=projectFiles["index.html"]||"<!doctype html><html><body><h1>Create index.html to preview</h1></body></html>";
     const css=projectFiles["style.css"]||"";
     const js=projectFiles["script.js"]||"";
-    const styleTag="<style>\\n"+css.replace(/<\\/style/gi,"<\\\\/style")+"\\n</style>";
-    const scriptTag="<script>\\n"+js.replace(/<\\/script/gi,"<\\\\/script")+"\\n<\\/script>";
+    const styleTag="<style>\n"+css.replace(/<\/style/gi,"<\\/style")+"\n</style>";
+    const scriptTag="<script>\n"+js.replace(/<\/script/gi,"<\\/script")+"\n<\/script>";
     let output=html;
-    if(/<\\/head\\s*>/i.test(output)) output=output.replace(/<\\/head\\s*>/i,styleTag+"\\n</head>");
+    if(/<\/head\s*>/i.test(output)) output=output.replace(/<\/head\s*>/i,styleTag+"\n</head>");
     else output=styleTag+output;
-    if(/<\\/body\\s*>/i.test(output)) output=output.replace(/<\\/body\\s*>/i,scriptTag+"\\n</body>");
+    if(/<\/body\s*>/i.test(output)) output=output.replace(/<\/body\s*>/i,scriptTag+"\n</body>");
     else output+=scriptTag;
     $("codePreview").srcdoc=output;setCodeStatus("Preview updated.");
   }
