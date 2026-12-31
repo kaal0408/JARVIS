@@ -1268,6 +1268,15 @@ async function waitForLocalAIStartup() {
   );
 }
 
+/* Fast-path HTML calendar requests before any Local AI startup or inference. */
+function isHTMLCalendarRequest(value) {
+  const input = String(value || "").toLowerCase();
+  const asksForCalendar = /\bcalendar\b/.test(input);
+  const asksForHTML = /\bhtml\b|\bweb\s*page\b/.test(input);
+  const asksToCreate = /\b(make|create|build|generate|design|show|write)\b/.test(input);
+  return asksForCalendar && (asksForHTML || asksToCreate);
+}
+
 /* SEND MESSAGE - WAITS FOR LIVE WEATHER/NEWS */
 
 async function sendCommand() {
@@ -1291,7 +1300,10 @@ async function sendCommand() {
   }
 
   try {
-    const reply = await localAnswer(text);
+    // HTML calendars are deterministic and must never wait for Local AI.
+    const reply = isHTMLCalendarRequest(text)
+      ? buildHTMLCalendarReply()
+      : await localAnswer(text);
     addMessage("assistant", reply);
   } catch (error) {
     console.error("JARVIS command error:", error);
