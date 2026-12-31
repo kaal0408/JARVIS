@@ -48,7 +48,7 @@
         </div>
         <iframe id="codePreview" class="studio-preview" title="Code preview" sandbox="allow-scripts"></iframe>
         <p class="muted">Preview runs in a sandboxed frame. Do not run code you don't trust.</p>
-        <div class="studio-row"><button class="studio-btn" id="checkProject">Check project</button><button class="studio-btn primary" id="autoFixProject">AI Auto-Fix</button><button class="studio-btn" id="clearConsole">Clear diagnostics</button></div>
+        <div class="studio-row"><button class="studio-btn" id="checkProject">Check project</button><button class="studio-btn primary" id="testWebsite">Test website</button><button class="studio-btn primary" id="autoFixProject">AI Auto-Fix</button><button class="studio-btn" id="clearConsole">Clear diagnostics</button></div>
         <h3>Project diagnostics</h3><pre id="projectConsole" class="studio-output" role="log" aria-live="polite">Diagnostics will appear here. Run Check project or Preview.</pre>
         <div id="codeAnswer" class="studio-output">AI coding help will appear here when the AI model is enabled.</div>
       </div>
@@ -178,6 +178,21 @@
     return results;
   }
   $("checkProject").onclick=checkProject;
+  $("testWebsite").onclick=()=>{
+    checkProject();
+    const frame=$("codePreview");
+    if(!frame.srcdoc){$("projectConsole").textContent+="\nWARNING: Run Preview before testing.";return;}
+    const token="jarvis-smoke-"+Date.now();
+    $("projectConsole").textContent+="\n\nWEBSITE SMOKE TEST\nWaiting for preview inspection…";
+    const receive=event=>{
+      if(event.source!==frame.contentWindow||event.data?.jarvisSmokeTest!==token)return;
+      window.removeEventListener("message",receive);
+      $("projectConsole").textContent+="\n"+event.data.results.join("\n");
+    };
+    window.addEventListener("message",receive);
+    frame.contentWindow.postMessage({jarvisRunSmokeTest:token},"*");
+    setTimeout(()=>{window.removeEventListener("message",receive);if($("projectConsole").textContent.includes("Waiting for preview inspection…"))$("projectConsole").textContent+="\nERROR: Preview did not respond.";},2500);
+  };
   $("autoFixProject").onclick=()=>{
     const results=checkProject();
     const report=results.join("\n");
@@ -198,7 +213,7 @@
     const css=projectFiles["style.css"]||"", js=projectFiles["script.js"]||"";
     const styleTag="<style>\n"+css.replace(/<\/style/gi,"<\\/style")+"\n</style>";
     const safeJs=js.replace(/<\/script/gi,"<\\/script");
-    const monitor="<script>(function(){function send(level,args){try{parent.postMessage({jarvisStudioLog:true,level:level,message:Array.from(args).map(function(x){try{return typeof x==='string'?x:JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}}window.addEventListener('error',function(e){send('ERROR',[e.message+' at line '+e.lineno])});window.addEventListener('unhandledrejection',function(e){send('PROMISE ERROR',[e.reason&&e.reason.message||e.reason])});var old=console.error;console.error=function(){send('CONSOLE ERROR',arguments);old.apply(console,arguments)};var warn=console.warn;console.warn=function(){send('WARNING',arguments);warn.apply(console,arguments)};})();<\/script>";
+    const monitor="<script>(function(){window.addEventListener('message',function(e){var token=e.data&&e.data.jarvisRunSmokeTest;if(!token)return;var out=[];var buttons=Array.from(document.querySelectorAll('button,[role=button],input[type=button],input[type=submit]'));var forms=Array.from(document.forms);var links=Array.from(document.querySelectorAll('a[href]'));out.push('INFO: '+buttons.length+' buttons/controls, '+forms.length+' forms, '+links.length+' links found.');out.push(buttons.length?'PASS: Interactive controls are present.':'WARNING: No buttons found.');var unnamed=buttons.filter(function(b){return !(b.innerText||b.value||b.getAttribute('aria-label')||b.title||'').trim()});out.push(unnamed.length?'WARNING: '+unnamed.length+' controls have no accessible name.':'PASS: All controls have accessible names.');var bad=links.filter(function(a){return !a.textContent.trim()&&!a.getAttribute('aria-label')&&!a.querySelector('img[alt]')});out.push(bad.length?'WARNING: '+bad.length+' links have no accessible name.':'PASS: Links have accessible names.');var ids=Array.from(document.querySelectorAll('[id]')).map(function(n){return n.id});var dup=ids.filter(function(id,i){return ids.indexOf(id)!==i});out.push(dup.length?'WARNING: Duplicate IDs: '+Array.from(new Set(dup)).join(', '):'PASS: No duplicate IDs.');out.push(forms.length?'INFO: Forms found; submit actions are not automatically triggered.':'INFO: No forms found.');out.push('INFO: Structural smoke test only; not proof every workflow works.');parent.postMessage({jarvisSmokeTest:token,results:out},'*')})})();<\\/script>";
     const scriptTag=monitor+"<script>\n"+safeJs+"\n<\/script>";
     let output=html;
     if(/<\/head\s*>/i.test(output))output=output.replace(/<\/head\s*>/i,styleTag+"\n</head>");
