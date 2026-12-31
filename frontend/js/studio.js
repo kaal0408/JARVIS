@@ -57,7 +57,7 @@
         <p id="codeSaveStatus" class="muted" role="status">Project files are saved locally in this browser.</p>
         <div class="studio-workspace">
           <aside class="studio-file-sidebar"><strong>PROJECT FILES</strong><div class="studio-row studio-file-actions"><button class="studio-btn" id="addProjectFile" type="button">+ Add</button><button class="studio-btn" id="renameProjectFile" type="button">Rename</button><button class="studio-btn" id="deleteProjectFile" type="button">Delete</button></div><div id="codeFileList" class="studio-file-list"></div><p class="muted">HTML, CSS and JavaScript run in the preview. Python is editable and downloadable.</p></aside>
-          <div class="studio-editor-area"><div class="studio-file-heading"><strong id="activeFileName">index.html</strong><span id="activeFileType">HTML</span></div><div class="studio-row studio-editor-tools"><button class="studio-btn" id="editorFind" type="button">Find</button><button class="studio-btn" id="editorReplace" type="button">Replace</button><button class="studio-btn" id="editorIndent" type="button">Indent</button><button class="studio-btn" id="editorOutdent" type="button">Outdent</button><select id="editorSnippet" class="studio-btn" aria-label="Code snippet"><option value="">Insert snippet…</option><option value="console">Console log</option><option value="function">Function</option><option value="event">Click event listener</option><option value="html">HTML starter</option><option value="media">CSS media query</option><option value="python">Python function</option></select><button class="studio-btn" id="insertSnippet" type="button">Insert</button><span class="muted" id="editorPosition" aria-live="polite">Ln 1, Col 1</span></div><div class="studio-highlight-wrap" id="editorWrap"><pre id="editorHighlight" aria-hidden="true"><code id="editorHighlightCode"></code></pre><div id="editorCompletion" class="studio-completion" role="listbox" aria-label="Code completion"></div><textarea id="codeEditor" class="studio-field" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Project file editor"></textarea></div><p class="muted">Shortcuts: Tab indent · Shift+Tab outdent · Ctrl/Cmd+F find · Ctrl/Cmd+H replace · Ctrl/Cmd+S save.</p></div>
+          <div class="studio-editor-area"><div class="studio-file-heading"><strong id="activeFileName">index.html</strong><span id="activeFileType">HTML</span></div><div class="studio-row studio-editor-tools"><button class="studio-btn" id="editorFind" type="button">Find</button><button class="studio-btn" id="editorReplace" type="button">Replace</button><button class="studio-btn" id="editorIndent" type="button">Indent</button><button class="studio-btn" id="editorOutdent" type="button">Outdent</button><select id="editorSnippet" class="studio-btn" aria-label="Code snippet"><option value="">Insert snippet…</option><option value="console">Console log</option><option value="function">Function</option><option value="event">Click event listener</option><option value="html">HTML starter</option><option value="media">CSS media query</option><option value="python">Python function</option></select><button class="studio-btn" id="insertSnippet" type="button">Insert</button><button class="studio-btn primary" id="aiComplete" type="button">AI Complete</button><span class="muted" id="editorPosition" aria-live="polite">Ln 1, Col 1</span></div><div class="studio-highlight-wrap" id="editorWrap"><pre id="editorHighlight" aria-hidden="true"><code id="editorHighlightCode"></code></pre><div id="editorCompletion" class="studio-completion" role="listbox" aria-label="Code completion"></div><textarea id="codeEditor" class="studio-field" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Project file editor"></textarea></div><p class="muted">Shortcuts: Tab indent · Shift+Tab outdent · Ctrl/Cmd+F find · Ctrl/Cmd+H replace · Ctrl/Cmd+S save · Ctrl/Cmd+Shift+Space AI completion.</p><div id="aiCompletionReview" class="studio-output" hidden><strong>AI suggestion preview</strong><pre id="aiCompletionText" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><div class="studio-row"><button class="studio-btn primary" id="acceptAICompletion" type="button">Insert suggestion</button><button class="studio-btn" id="discardAICompletion" type="button">Discard</button></div></div></div>
         </div>
         <iframe id="codePreview" class="studio-preview" title="Code preview" sandbox="allow-scripts"></iframe>
         <p class="muted">Preview runs in a sandboxed frame. Do not run code you don't trust.</p>
@@ -211,6 +211,66 @@
   }
   const snippets={console:"console.log('JARVIS debug:', value);",function:"function myFunction() {\\n  // Your code here\\n  return true;\\n}",event:"document.querySelector('#myButton')?.addEventListener('click', () => {\\n  // Handle click\\n});",html:"<!doctype html>\\n<html lang=\"en\">\\n<head>\\n  <meta charset=\"UTF-8\">\\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\\n  <title>My page</title>\\n</head>\\n<body>\\n  <main></main>\\n</body>\\n</html>",media:"@media (max-width: 700px) {\\n  /* Responsive styles */\\n}",python:"def my_function(value):\\n    # Your code here\\n    return value"};
   $("insertSnippet").addEventListener("click",()=>{const key=$("editorSnippet").value;if(!key||!snippets[key])return;replaceSelection(snippets[key]);$("editorSnippet").value="";refreshHighlight();editor.focus();});
+  let pendingAICompletion=null;
+  function clearAICompletion(){
+    pendingAICompletion=null;
+    $("aiCompletionReview").hidden=true;
+    $("aiCompletionText").textContent="";
+  }
+  async function requestAICompletion(){
+    const ai=window.JARVIS_AI;
+    if(!ai?.reply){setCodeStatus("Local AI engine is not available yet.");return;}
+    if(!ai.isReady?.()){setCodeStatus("Local AI is still loading. Wait until Settings shows Local AI Ready, then try again.");return;}
+    const source=editor.value, caret=editor.selectionStart, file=activeFile;
+    const before=source.slice(Math.max(0,caret-1500),caret);
+    const after=source.slice(caret,Math.min(source.length,caret+900));
+    const language=editorLanguage();
+    const prompt=[
+      "You are an inline code-completion engine inside JARVIS Code Studio.",
+      "Complete the code exactly at the cursor. Return only the code to insert at the cursor; no markdown fences, explanations, labels, or repeated surrounding code.",
+      "Continue the current syntax and indentation. Prefer a small, correct completion over rewriting existing code. Do not close or duplicate constructs that are already closed in the following context.",
+      "File: "+file+"; language: "+language,
+      "CODE BEFORE CURSOR:",
+      before || "(start of file)",
+      "<<< CURSOR >>>",
+      "CODE AFTER CURSOR:",
+      after || "(end of file)"
+    ].join("\\n\\n");
+    const button=$("aiComplete");
+    button.disabled=true;button.textContent="Generating…";
+    setCodeStatus("Local AI is generating a completion from the surrounding code…");
+    clearAICompletion();
+    try{
+      const raw=await ai.reply(prompt,$("language")?.value||"en",[]);
+      let suggestion=String(raw||"").trim();
+      suggestion=suggestion.replace(/^\\`\\`\\`[a-zA-Z0-9_+#.-]*\\s*/, "").replace(/\\s*\\`\\`\\`$/,"");
+      if(!suggestion)throw new Error("The local model returned an empty completion.");
+      if(suggestion.length>12000)throw new Error("Completion was too long. Try placing the cursor closer to the code you want completed.");
+      pendingAICompletion={file,source,caret,suggestion};
+      $("aiCompletionText").textContent=suggestion;
+      $("aiCompletionReview").hidden=false;
+      setCodeStatus("Review the suggestion. It will not change your file until you insert it.");
+    }catch(error){
+      setCodeStatus("AI completion failed: "+(error?.message||String(error)));
+    }finally{
+      button.disabled=false;button.textContent="AI Complete";
+    }
+  }
+  $("aiComplete").addEventListener("click",requestAICompletion);
+  $("acceptAICompletion").addEventListener("click",()=>{
+    if(!pendingAICompletion)return;
+    if(activeFile!==pendingAICompletion.file||editor.value!==pendingAICompletion.source){
+      setCodeStatus("The file changed while the suggestion was being generated. Generate a fresh completion to avoid inserting it at the wrong location.");
+      clearAICompletion();return;
+    }
+    editor.focus();
+    editor.setSelectionRange(pendingAICompletion.caret,pendingAICompletion.caret);
+    replaceSelection(pendingAICompletion.suggestion);
+    refreshHighlight();hideCompletions();clearAICompletion();
+    setCodeStatus("AI completion inserted. Review and test the code before using it.");
+  });
+  $("discardAICompletion").addEventListener("click",clearAICompletion);
+
   editor.addEventListener("input",showCompletions);
   function updateEditorPosition(){
     const before=editor.value.slice(0,editor.selectionStart), lines=before.split("\\n");
@@ -253,6 +313,7 @@
   editor.addEventListener("keyup",updateEditorPosition);
   editor.addEventListener("keydown",event=>{
     if((event.ctrlKey||event.metaKey)&&event.code==="Space"){event.preventDefault();showCompletions();return;}
+    if((event.ctrlKey||event.metaKey)&&event.shiftKey&&event.code==="Space"){event.preventDefault();requestAICompletion();return;}
     if(completionBox.classList.contains("open")&&(event.key==="ArrowDown"||event.key==="ArrowUp")){event.preventDefault();completionIndex=(completionIndex+(event.key==="ArrowDown"?1:completionItems.length-1))%completionItems.length;[...completionBox.children].forEach((node,index)=>node.setAttribute("aria-selected",String(index===completionIndex)));return;}
     if(completionBox.classList.contains("open")&&event.key==="Enter"){event.preventDefault();applyCompletion(completionItems[completionIndex]);return;}
     if(event.key==="Escape"){hideCompletions();return;}
