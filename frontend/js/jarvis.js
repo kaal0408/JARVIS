@@ -899,7 +899,33 @@ async function localAnswer(raw) {
 
   if (!text) return answer("Please type something.", "कृपया कुछ लिखें।");
 
-  // Weather must be checked before generic web search.
+  // Route chart requests before weather lookup: "weather chart" is not a city.
+  const chartRequest = /\b(chart|graph|plot|visuali[sz]e|bar graph|line graph|pie chart)\b|चार्ट|ग्राफ/i.test(lower);
+  if (chartRequest) {
+    if (typeof window.showStudio === "function") window.showStudio("chart");
+    if (/\b(weather|forecast|temperature|rain|humidity)\b|मौसम|बारिश|तापमान/i.test(lower)) {
+      return answer(
+        "I can make a weather chart. Which city should I use, and should it show the next 3 days or a longer period?",
+        "मैं मौसम का चार्ट बना सकता हूँ। किस शहर का और अगले 3 दिनों का या अधिक समय का चार्ट चाहिए?"
+      );
+    }
+    return answer(
+      "Chart Studio is open. Enter labels and values, then tap Generate chart. You can also ask me to help prepare the data.",
+      "चार्ट स्टूडियो खुल गया है। लेबल और मान भरें, फिर Generate chart दबाएँ।"
+    );
+  }
+
+  // Code-generation requests should reach the AI model, not the local command fallback.
+  const codeRequest = /\b(make|create|build|write|generate|develop|code|program|debug|fix)\b.{0,90}\b(calculator|website|webpage|html|css|javascript|python|app|script|code|program)\b|\b(calculator|website|webpage|html|css|javascript|python|app|script)\b.{0,90}\b(make|create|build|write|generate|code)\b|कोड|प्रोग्राम बनाओ/i.test(lower);
+  if (codeRequest && !window.JARVIS_AI?.isReady?.()) {
+    if (typeof window.showStudio === "function") window.showStudio("code");
+    return answer(
+      "I opened Code Studio. To generate code, first enable the on-device AI model in Settings → Website AI model. After it finishes loading, return here and ask again. No paid ChatGPT or Gemini API is used.",
+      "मैंने Code Studio खोल दिया है। कोड बनाने के लिए पहले Settings → Website AI model में ऑन-डिवाइस AI चालू करें। मॉडल लोड होने के बाद दोबारा पूछें। इसके लिए ChatGPT या Gemini की paid API इस्तेमाल नहीं होती।"
+    );
+  }
+
+  // Weather lookup is only for actual weather questions, not chart requests.
   if (/\b(weather|whether|wheather|wether|forecast)\b|मौसम/i.test(lower)) {
     return await getLiveWeather(extractWeatherCity(text));
   }
