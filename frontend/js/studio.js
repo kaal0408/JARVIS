@@ -74,6 +74,28 @@
   $("summarizePdf").onclick=()=>pdfText?ask("Summarize this PDF. State key points and limitations:\n"+pdfText.slice(0,12000),$("pdfOutput")):$("pdfOutput").textContent="Extract a PDF first.";
   $("makePdf").onclick=async()=>{try{const {jsPDF}=await import("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.es.min.js");const doc=new jsPDF();doc.setFontSize(18);doc.text($("pdfTitle").value||"JARVIS Document",15,20);doc.setFontSize(11);const lines=doc.splitTextToSize($("pdfBody").value||" ",180);let y=32;for(const line of lines){if(y>280){doc.addPage();y=18;}doc.text(line,15,y);y+=6;}doc.save("jarvis-document.pdf");$("pdfOutput").textContent="PDF created and downloaded.";}catch(e){$("pdfOutput").textContent="PDF creation failed: "+e.message;}};
   let chart=null;
+  window.renderWeatherChart = async function(weatherData){
+    showStudio("chart");
+    const {Chart}=await import("https://cdn.jsdelivr.net/npm/chart.js@4.4.7/auto/+esm");
+    const daily=weatherData?.daily||{};
+    const labels=(daily.time||[]).map(value=>new Date(value+"T12:00:00").toLocaleDateString([], {weekday:"short",day:"numeric"}));
+    const highs=daily.temperature_2m_max||[];
+    const lows=daily.temperature_2m_min||[];
+    if(!labels.length||highs.length!==labels.length||lows.length!==labels.length) throw new Error("The weather provider did not return a complete forecast.");
+    if(chart) chart.destroy();
+    chart=new Chart($("chartCanvas"),{
+      type:"line",
+      data:{labels,datasets:[
+        {label:"High temperature (°C)",data:highs,tension:0.3},
+        {label:"Low temperature (°C)",data:lows,tension:0.3}
+      ]},
+      options:{responsive:true,maintainAspectRatio:true,plugins:{title:{display:true,text:"3-Day Weather Forecast — "+(weatherData.location?.name||"")},legend:{display:true}},scales:{y:{title:{display:true,text:"Temperature (°C)"}}}}
+    });
+    $("chartLabels").value=labels.join(",");
+    $("chartValues").value=highs.join(",");
+    $("chartType").value="line";
+    $("chartOutput").textContent="3-day weather chart created for "+(weatherData.location?.name||"the selected city")+". Use Download PNG to save it.";
+  };
   $("makeChart").onclick=async()=>{try{const {Chart}=await import("https://cdn.jsdelivr.net/npm/chart.js@4.4.7/auto/+esm");const labels=$("chartLabels").value.split(",").map(x=>x.trim());const values=$("chartValues").value.split(",").map(Number);if(labels.length!==values.length||values.some(x=>!Number.isFinite(x)))throw Error("Enter the same number of labels and valid numeric values.");if(chart)chart.destroy();chart=new Chart($("chartCanvas"),{type:$("chartType").value,data:{labels,datasets:[{label:"Values",data:values}]},options:{responsive:true,plugins:{legend:{display:true}}}});$("chartOutput").textContent="Chart generated.";}catch(e){$("chartOutput").textContent="Chart error: "+e.message;}};
   $("downloadChart").onclick=()=>{const canvas=$("chartCanvas");if(!canvas.width){$("chartOutput").textContent="Generate a chart first.";return;}const a=document.createElement("a");a.href=canvas.toDataURL("image/png");a.download="jarvis-chart.png";a.click();};
   $("planAgent").onclick=()=>ask("Create a practical numbered plan for this task. Separate steps JARVIS can perform from steps requiring user approval. Do not claim to execute anything:\n"+$("agentTask").value,$("agentOutput"));
