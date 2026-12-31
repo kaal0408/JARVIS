@@ -941,15 +941,6 @@ async function localAnswer(raw) {
     );
   }
 
-  // Code-generation requests should reach the AI model, not the local command fallback.
-  const codeRequest = /\b(make|create|build|write|generate|develop|code|program|debug|fix)\b.{0,90}\b(calculator|website|webpage|html|css|javascript|python|app|script|code|program)\b|\b(calculator|website|webpage|html|css|javascript|python|app|script)\b.{0,90}\b(make|create|build|write|generate|code)\b|कोड|प्रोग्राम बनाओ/i.test(lower);
-  if (codeRequest && !window.JARVIS_AI?.isReady?.()) {
-    return answer(
-      "I opened Code Studio. To generate code, first enable the on-device AI model in Settings → Website AI model. After it finishes loading, return here and ask again. No paid ChatGPT or Gemini API is used.",
-      "मैंने Code Studio खोल दिया है। कोड बनाने के लिए पहले Settings → Website AI model में ऑन-डिवाइस AI चालू करें। मॉडल लोड होने के बाद दोबारा पूछें। इसके लिए ChatGPT या Gemini की paid API इस्तेमाल नहीं होती।"
-    );
-  }
-
   // Weather lookup is only for actual weather questions, not chart requests.
   if (/\b(weather|whether|wheather|wether|forecast)\b|मौसम/i.test(lower)) {
     return await getLiveWeather(extractWeatherCity(text));
@@ -1108,8 +1099,18 @@ async function localAnswer(raw) {
     return answer("You're welcome!", "आपका स्वागत है!");
   }
 
-  // Use the optional on-device language model for open-ended questions.
+  // Use the automatically-started on-device model for open-ended questions.
+  // If a user asks before the first model download finishes, wait for that same startup.
   // Deterministic commands above always take priority.
+  if (window.JARVIS_AI && !window.JARVIS_AI.isReady?.()) {
+    try {
+      const status = $("localAIStatus");
+      if (status) status.textContent = "JARVIS is finishing the first Local AI setup. Please wait...";
+      await window.JARVIS_AI.initialize();
+    } catch (error) {
+      console.warn("Local AI startup failed:", error);
+    }
+  }
   if (window.JARVIS_AI?.isReady?.()) {
     const chat = getCurrentChat();
     const history = (chat?.messages || [])
@@ -1128,8 +1129,8 @@ async function localAnswer(raw) {
   }
 
   return answer(
-    "I'm running in local mode. I can manage tasks, notes, reminders and memories, calculate expressions, tell the time, show weather and news, and open web searches. For open-ended answers and code generation, enable the on-device AI model in Settings. Type “What can you do?” to see my commands.",
-    "मैं लोकल मोड में चल रहा हूँ। मैं टास्क, नोट्स, रिमाइंडर, मेमोरी, गणना, समय, मौसम और समाचार में मदद कर सकता हूँ। सामान्य सवालों और कोड लिखने के लिए Settings में On-device AI चालू करें। कमांड देखने के लिए “What can you do?” लिखें।"
+    "I'm running in local mode. I can manage tasks, notes, reminders and memories, calculate expressions, tell the time, show weather and news, and open web searches. The on-device AI model is started automatically; if it is still downloading, wait and try again. Type “What can you do?” to see my commands.",
+    "मैं लोकल मोड में चल रहा हूँ। मैं टास्क, नोट्स, रिमाइंडर, मेमोरी, गणना, समय, मौसम और समाचार में मदद कर सकता हूँ। On-device AI अपने आप शुरू होता है; यदि डाउनलोड जारी है, तो कृपया प्रतीक्षा करके दोबारा पूछें। कमांड देखने के लिए “What can you do?” लिखें।"
   );
 }
 
