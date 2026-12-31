@@ -275,7 +275,7 @@ function renderMessageText(message) {
   while ((match = fence.exec(source)) !== null) {
     output += linkifyText(source.slice(last, match.index));
     const language = escapeHTML(match[1] || "code");
-    const code = match[2].replace(/^\\n|\\n$/g, "");
+    const code = match[2];
     output += '<div class="jarvis-code-block"><div class="jarvis-code-head"><span>' + language +
       '</span><button type="button" data-copy-code="' + escapeHTML(message.id) + '" data-code-index="' + index +
       '">Copy Code</button></div><pre><code>' + escapeHTML(code) + '</code></pre></div>';
@@ -1493,7 +1493,7 @@ function setupEvents() {
       const message = chat.messages.find(item => item.id === codeId);
       if (message) {
         const blocks = [...String(message.text || "").matchAll(new RegExp("```[a-zA-Z0-9_+#.-]*[ \\t]*\\n?([\\s\\S]*?)```", "g"))];
-        if (blocks[codeIndex]) copyText(blocks[codeIndex][1].replace(/^\\n|\\n$/g, ""), codeButton);
+        if (blocks[codeIndex]) copyText(blocks[codeIndex][1], codeButton);
       }
     }
   });
