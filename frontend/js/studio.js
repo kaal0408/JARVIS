@@ -48,7 +48,7 @@
         </div>
         <iframe id="codePreview" class="studio-preview" title="Code preview" sandbox="allow-scripts"></iframe>
         <p class="muted">Preview runs in a sandboxed frame. Do not run code you don't trust.</p>
-        <div class="studio-row"><button class="studio-btn" id="checkProject">Check project</button><button class="studio-btn" id="clearConsole">Clear diagnostics</button></div>
+        <div class="studio-row"><button class="studio-btn" id="checkProject">Check project</button><button class="studio-btn primary" id="autoFixProject">AI Auto-Fix</button><button class="studio-btn" id="clearConsole">Clear diagnostics</button></div>
         <h3>Project diagnostics</h3><pre id="projectConsole" class="studio-output" role="log" aria-live="polite">Diagnostics will appear here. Run Check project or Preview.</pre>
         <div id="codeAnswer" class="studio-output">AI coding help will appear here when the AI model is enabled.</div>
       </div>
@@ -178,6 +178,14 @@
     return results;
   }
   $("checkProject").onclick=checkProject;
+  $("autoFixProject").onclick=()=>{
+    const results=checkProject();
+    const report=results.join("\n");
+    const task="Review the complete multi-file project and fix the issues reported by these diagnostics. Also check for closely related bugs. Keep the existing design and behavior unless a change is necessary. Return complete updated contents only for files that need changes. Diagnostics:\n"+report;
+    $("projectTask").value=task;
+    $("codeAnswer").textContent="Diagnostics collected. JARVIS will inspect the full project and propose fixes for your approval.";
+    $("askCode").click();
+  };
   $("clearConsole").onclick=()=>$("projectConsole").textContent="Diagnostics cleared.";
   window.addEventListener("message",event=>{
     const frame=$("codePreview");
