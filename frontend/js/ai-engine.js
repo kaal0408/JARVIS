@@ -1,10 +1,11 @@
 // JARVIS optional on-device language model.
 // No hosted inference API and no API key. Model weights are downloaded from
-// the public WebLLM model registry only after the user presses Enable Local AI.
+// public model registries and run locally after page startup.
 "use strict";
 
 let engine = null;
 let loading = false;
+let initializationPromise = null;
 let lastError = "";
 let engineMode = "";
 
@@ -18,9 +19,8 @@ function supported() {
   return Boolean(window.isSecureContext && typeof WebAssembly === "object");
 }
 
-async function initialize() {
+async function initializeInternal() {
   if (engine) return true;
-  if (loading) return false;
 
   if (!supported()) {
     lastError = "This browser does not provide secure WebAssembly support.";
@@ -155,6 +155,15 @@ async function reply(prompt, language, history) {
   return result?.choices?.[0]?.message?.content?.trim() || "";
 }
 
+function initialize() {
+  if (engine) return Promise.resolve(true);
+  if (initializationPromise) return initializationPromise;
+  initializationPromise = initializeInternal().finally(() => {
+    initializationPromise = null;
+  });
+  return initializationPromise;
+}
+
 window.JARVIS_AI = {
   supported,
   initialize,
@@ -177,11 +186,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   setStatus(navigator.gpu
     ? "GPU acceleration will be tried first; CPU/WASM mode is the automatic fallback."
-    : "No WebGPU detected. CPU/WASM mode is available; enable Local AI to download the model.");
+    : "No WebGPU detected. Starting the lightweight CPU/WASM model automatically...");
   button.addEventListener("click", () => initialize());
 
-  // Automatically start the local model after the page loads.
-  // The browser cache helps avoid downloading model files again on later visits.
+  // Automatically start Local AI. Chat requests share this same startup promise.
   setStatus("Starting Local AI automatically...");
-  initialize();
+  initialize().catch(error => console.error("Automatic Local AI startup failed:", error));
 });
