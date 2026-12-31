@@ -282,7 +282,7 @@ function renderMessageText(message) {
     last = fence.lastIndex; index++;
   }
   output += linkifyText(source.slice(last));
-  return output.replace(/\\n/g, "<br>");
+  return output;
 }
 
 function messageHTML(message) {
