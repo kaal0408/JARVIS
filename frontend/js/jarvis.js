@@ -890,6 +890,105 @@ function searchWeb(query) {
   );
 }
 
+/* HTML CALENDAR GENERATOR - WORKS WITHOUT LOCAL AI */
+function buildHTMLCalendarReply() {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interactive Calendar</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; font-family: system-ui, sans-serif; background: #f3f6fb; color: #172033; }
+    .calendar { max-width: 720px; margin: 30px auto; padding: 22px; background: white; border-radius: 18px; box-shadow: 0 12px 35px #15294b18; }
+    .calendar-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: clamp(1.25rem, 4vw, 1.8rem); }
+    button { border: 0; border-radius: 9px; padding: 10px 14px; background: #245eea; color: white; cursor: pointer; font: inherit; }
+    button:focus-visible { outline: 3px solid #91b4ff; outline-offset: 3px; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .weekday, .day { min-height: 48px; display: grid; place-items: center; border-radius: 9px; }
+    .weekday { min-height: 34px; font-weight: 700; color: #63718a; }
+    .day { background: #f2f5fa; }
+    .day.empty { background: transparent; }
+    .day.today { background: #245eea; color: white; font-weight: 700; }
+    .calendar-footer { margin-top: 16px; color: #63718a; font-size: .9rem; text-align: center; }
+    @media (max-width: 480px) { body { padding: 10px; } .calendar { padding: 14px; } .day { min-height: 42px; } }
+  </style>
+</head>
+<body>
+  <main class="calendar" aria-label="Monthly calendar">
+    <header class="calendar-header">
+      <button id="previousMonth" type="button" aria-label="Previous month">&#8592;</button>
+      <h1 id="monthLabel" aria-live="polite"></h1>
+      <button id="nextMonth" type="button" aria-label="Next month">&#8594;</button>
+    </header>
+    <section class="calendar-grid" id="calendarGrid" aria-label="Calendar dates"></section>
+    <footer class="calendar-footer"><button id="todayButton" type="button">Today</button></footer>
+  </main>
+  <script>
+    (function () {
+      "use strict";
+      var visibleMonth = new Date();
+      var grid = document.getElementById("calendarGrid");
+      var label = document.getElementById("monthLabel");
+      var weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+      function renderCalendar() {
+        var year = visibleMonth.getFullYear();
+        var month = visibleMonth.getMonth();
+        var firstDay = new Date(year, month, 1).getDay();
+        var daysInMonth = new Date(year, month + 1, 0).getDate();
+        var today = new Date();
+        label.textContent = visibleMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+        grid.replaceChildren();
+
+        weekdays.forEach(function (name) {
+          var heading = document.createElement("div");
+          heading.className = "weekday";
+          heading.textContent = name;
+          heading.setAttribute("role", "columnheader");
+          grid.appendChild(heading);
+        });
+
+        for (var blank = 0; blank < firstDay; blank += 1) {
+          var empty = document.createElement("div");
+          empty.className = "day empty";
+          empty.setAttribute("aria-hidden", "true");
+          grid.appendChild(empty);
+        }
+
+        for (var date = 1; date <= daysInMonth; date += 1) {
+          var cell = document.createElement("div");
+          var isToday = year === today.getFullYear() && month === today.getMonth() && date === today.getDate();
+          cell.className = "day" + (isToday ? " today" : "");
+          cell.textContent = String(date);
+          cell.setAttribute("role", "gridcell");
+          if (isToday) cell.setAttribute("aria-current", "date");
+          grid.appendChild(cell);
+        }
+      }
+
+      document.getElementById("previousMonth").addEventListener("click", function () {
+        visibleMonth.setMonth(visibleMonth.getMonth() - 1);
+        renderCalendar();
+      });
+      document.getElementById("nextMonth").addEventListener("click", function () {
+        visibleMonth.setMonth(visibleMonth.getMonth() + 1);
+        renderCalendar();
+      });
+      document.getElementById("todayButton").addEventListener("click", function () {
+        visibleMonth = new Date();
+        renderCalendar();
+      });
+      renderCalendar();
+    }());
+  </script>
+</body>
+</html>`;
+  return "Here is a complete, self-contained interactive HTML calendar. Save it as calendar.html and open it in a browser.\n\n```html\n" + html + "\n```";
+}
+
 /* JARVIS COMMAND BRAIN */
 
 async function localAnswer(raw) {
@@ -904,6 +1003,13 @@ async function localAnswer(raw) {
       : ($("language")?.value || data.settings.language || "en");
 
   if (!text) return answer("Please type something.", "कृपया कुछ लिखें।");
+  // Generate HTML calendars locally instead of waiting for the language model.
+  // This deterministic route works even when WebGPU/CPU model startup is unavailable.
+  if (/\bcalendar\b/i.test(text) &&
+      (/\bhtml\b/i.test(text) || /\b(make|create|build|generate|design)\b/i.test(text))) {
+    return buildHTMLCalendarReply();
+  }
+
   // Complete a weather-chart request when the user supplies the city.
   if (pendingWeatherChart) {
     const chartCity = text
