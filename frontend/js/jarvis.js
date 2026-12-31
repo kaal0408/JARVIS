@@ -938,8 +938,8 @@ async function localAnswer(raw) {
 
   // Code-generation requests should reach the AI model, not the local command fallback.
   const codeRequest = /\b(make|create|build|write|generate|develop|code|program|debug|fix)\b.{0,90}\b(calculator|website|webpage|html|css|javascript|python|app|script|code|program)\b|\b(calculator|website|webpage|html|css|javascript|python|app|script)\b.{0,90}\b(make|create|build|write|generate|code)\b|कोड|प्रोग्राम बनाओ/i.test(lower);
+  if (codeRequest && typeof window.showStudio === "function") window.showStudio("code");
   if (codeRequest && !window.JARVIS_AI?.isReady?.()) {
-    if (typeof window.showStudio === "function") window.showStudio("code");
     return answer(
       "I opened Code Studio. To generate code, first enable the on-device AI model in Settings → Website AI model. After it finishes loading, return here and ask again. No paid ChatGPT or Gemini API is used.",
       "मैंने Code Studio खोल दिया है। कोड बनाने के लिए पहले Settings → Website AI model में ऑन-डिवाइस AI चालू करें। मॉडल लोड होने के बाद दोबारा पूछें। इसके लिए ChatGPT या Gemini की paid API इस्तेमाल नहीं होती।"
