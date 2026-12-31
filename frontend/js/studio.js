@@ -30,7 +30,7 @@
         <button class="active" data-tab="code">Code Studio</button><button data-tab="brain">AI Brain</button><button data-tab="pdf">PDF Studio</button><button data-tab="chart">Chart Studio</button><button data-tab="agent">AI Agent</button>
       </div>
       <div id="studio-code" class="studio-panel active">
-        <div class="studio-row"><button class="studio-btn primary" id="runCode">Run preview</button><button class="studio-btn" id="downloadCode">Download HTML</button><button class="studio-btn" id="askCode">Ask JARVIS to improve</button></div>
+        <div class="studio-row"><button class="studio-btn primary" id="runCode">Run preview</button><button class="studio-btn" id="saveCode">Save project</button><button class="studio-btn" id="downloadCode">Download HTML</button><button class="studio-btn" id="resetCode">Restore starter</button><button class="studio-btn" id="askCode">Ask JARVIS to improve</button></div><p id="codeSaveStatus" class="muted" role="status">Your code is saved only in this browser when you edit.</p>
         <div class="studio-grid"><textarea id="codeEditor" class="studio-field" spellcheck="false"><!doctype html>
 <html><head><style>body{font-family:Arial;padding:24px}button{padding:10px}</style></head>
 <body><h1>Hello from JARVIS Code Studio</h1><button onclick="document.querySelector('h1').textContent='It works!'">Test me</button></body></html></textarea><iframe id="codePreview" class="studio-preview" title="Code preview" sandbox="allow-scripts"></iframe></div>
@@ -64,8 +64,46 @@
     }
   }
   window.showStudio=showStudio;
+  const starterCode = $("codeEditor").value;
+  const projectStorageKey = "jarvis_code_studio_project_v1";
+  let saveTimer = null;
+  function setCodeStatus(message) {
+    const node = $("codeSaveStatus");
+    if (node) node.textContent = message;
+  }
+  function saveProject(showMessage = true) {
+    try {
+      localStorage.setItem(projectStorageKey, $("codeEditor").value);
+      if (showMessage) setCodeStatus("Project saved in this browser on this device.");
+      return true;
+    } catch (error) {
+      setCodeStatus("Could not save locally. Browser storage may be full or disabled.");
+      return false;
+    }
+  }
+  try {
+    const savedProject = localStorage.getItem(projectStorageKey);
+    if (savedProject !== null) {
+      $("codeEditor").value = savedProject;
+      setCodeStatus("Restored your last saved Code Studio project.");
+    }
+  } catch (error) {
+    setCodeStatus("Browser storage is unavailable. Use Download HTML to keep a copy.");
+  }
+  $("codeEditor").addEventListener("input", () => {
+    setCodeStatus("Unsaved changes…");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveProject(false) && setCodeStatus("Auto-saved in this browser."), 700);
+  });
   $("runCode").onclick=()=>{$("codePreview").srcdoc=$("codeEditor").value;};
-  $("downloadCode").onclick=()=>download(new Blob([$("codeEditor").value],{type:"text/html"}),"jarvis-project.html");
+  $("saveCode").onclick=()=>saveProject();
+  $("resetCode").onclick=()=>{
+    if (!window.confirm("Replace the current editor contents with the starter example? Download your work first if you want to keep it.")) return;
+    $("codeEditor").value = starterCode;
+    saveProject();
+    $("codePreview").srcdoc = starterCode;
+  };
+  $("downloadCode").onclick=()=>download(new Blob([$("codeEditor").value],{type:"text/html;charset=utf-8"}),"jarvis-project.html");
   async function ask(prompt,target){const ai=window.JARVIS_AI;if(!ai?.reply){target.textContent="AI model is not ready. Enable it in Settings → Website AI model.";return;}target.textContent="Thinking...";try{const lang=$("language")?.value||"en";target.textContent=await ai.reply(prompt,lang,[]);}catch(e){target.textContent="AI error: "+e.message;}}
   $("askCode").onclick=()=>ask("Review and improve this code. Return the complete corrected code and explain important changes:\n"+$("codeEditor").value,$("codeAnswer"));
   $("brainAsk").onclick=()=>ask($("brainPrompt").value,$("brainAnswer"));
