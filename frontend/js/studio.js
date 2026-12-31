@@ -15,6 +15,7 @@
     .studio-workspace{display:grid;grid-template-columns:180px minmax(0,1fr);gap:12px;margin:12px 0}
     .studio-file-sidebar{border:1px solid #aaa;border-radius:9px;padding:12px;min-width:0}
     .studio-file-list{display:grid;gap:6px;margin:10px 0}
+    .studio-file-actions{gap:5px}.studio-file-actions .studio-btn{padding:7px 9px;font-size:12px}
     .studio-file-btn{width:100%;text-align:left;padding:9px;border:1px solid var(--border,#ddd);border-radius:7px;background:var(--card,#fff);color:inherit;cursor:pointer;overflow-wrap:anywhere}
     .studio-file-btn.active{border-color:#245eea;background:rgba(36,94,234,.1)}
     .studio-file-heading{display:flex;justify-content:space-between;gap:8px;margin:0 0 7px}
@@ -38,10 +39,10 @@
         <button class="active" data-tab="code">Code Studio</button><button data-tab="brain">AI Brain</button><button data-tab="pdf">PDF Studio</button><button data-tab="chart">Chart Studio</button><button data-tab="agent">AI Agent</button>
       </div>
       <div id="studio-code" class="studio-panel active">
-        <div class="studio-row"><button class="studio-btn primary" id="runCode">Run preview</button><button class="studio-btn" id="saveCode">Save project</button><button class="studio-btn" id="downloadCode">Download current file</button><button class="studio-btn" id="downloadProject">Download all files</button><button class="studio-btn" id="resetCode">Restore starter</button><button class="studio-btn" id="askCode">Ask JARVIS to improve</button></div>
+        <div class="studio-row"><button class="studio-btn primary" id="runCode">Run preview</button><button class="studio-btn" id="saveCode">Save project</button><button class="studio-btn" id="downloadCode">Download current file</button><button class="studio-btn" id="downloadProject">Download all files</button><button class="studio-btn" id="downloadProjectZip">Export ZIP</button><button class="studio-btn" id="resetCode">Restore starter</button><button class="studio-btn" id="askCode">Ask JARVIS to improve</button></div>
         <p id="codeSaveStatus" class="muted" role="status">Project files are saved locally in this browser.</p>
         <div class="studio-workspace">
-          <aside class="studio-file-sidebar"><strong>PROJECT FILES</strong><div id="codeFileList" class="studio-file-list"></div><p class="muted">HTML, CSS and JavaScript run in the preview. Python is editable and downloadable.</p></aside>
+          <aside class="studio-file-sidebar"><strong>PROJECT FILES</strong><div class="studio-row studio-file-actions"><button class="studio-btn" id="addProjectFile" type="button">+ Add</button><button class="studio-btn" id="renameProjectFile" type="button">Rename</button><button class="studio-btn" id="deleteProjectFile" type="button">Delete</button></div><div id="codeFileList" class="studio-file-list"></div><p class="muted">HTML, CSS and JavaScript run in the preview. Python is editable and downloadable.</p></aside>
           <div class="studio-editor-area"><div class="studio-file-heading"><strong id="activeFileName">index.html</strong><span id="activeFileType">HTML</span></div><textarea id="codeEditor" class="studio-field" spellcheck="false" aria-label="Project file editor"></textarea></div>
         </div>
         <iframe id="codePreview" class="studio-preview" title="Code preview" sandbox="allow-scripts"></iframe>
@@ -97,6 +98,37 @@
     $("activeFileName").textContent=activeFile;
     $("activeFileType").textContent=(activeFile.split(".").pop()||"FILE").toUpperCase();
   }
+  const validProjectFilename = name => /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(name) && name !== "." && name !== "..";
+  function addProjectFile() {
+    const name=window.prompt("New file name (example: about.html, app.js, notes.txt):","");
+    if(name===null)return;
+    const clean=name.trim();
+    if(!validProjectFilename(clean)){window.alert("Use 1–64 letters, numbers, dots, underscores or hyphens. The name must start with a letter or number.");return;}
+    if(Object.prototype.hasOwnProperty.call(projectFiles,clean)){window.alert("A file with that name already exists.");return;}
+    projectFiles[clean]="";activeFile=clean;$("codeEditor").value="";
+    renderFileList();saveProject();$("codeEditor").focus();setCodeStatus("Created "+clean+".");
+  }
+  function renameProjectFile() {
+    const name=window.prompt("Rename current file:",activeFile);
+    if(name===null)return;
+    const clean=name.trim();
+    if(!validProjectFilename(clean)){window.alert("That filename is not valid.");return;}
+    if(clean===activeFile)return;
+    if(Object.prototype.hasOwnProperty.call(projectFiles,clean)){window.alert("A file with that name already exists.");return;}
+    projectFiles[activeFile]=$("codeEditor").value;
+    projectFiles[clean]=projectFiles[activeFile];delete projectFiles[activeFile];
+    activeFile=clean;renderFileList();saveProject();setCodeStatus("Renamed file to "+clean+".");
+  }
+  function deleteProjectFile() {
+    if(Object.keys(projectFiles).length<2){window.alert("A project must contain at least one file.");return;}
+    if(!window.confirm("Delete "+activeFile+"? This cannot be undone."))return;
+    delete projectFiles[activeFile];
+    activeFile=Object.keys(projectFiles)[0];$("codeEditor").value=projectFiles[activeFile];
+    renderFileList();saveProject();$("codePreview").srcdoc="";setCodeStatus("Deleted the selected file.");
+  }
+  $("addProjectFile").onclick=addProjectFile;
+  $("renameProjectFile").onclick=renameProjectFile;
+  $("deleteProjectFile").onclick=deleteProjectFile;
   function switchFile(name) {
     if(!(name in projectFiles)) return;
     projectFiles[activeFile]=$("codeEditor").value;
@@ -141,6 +173,19 @@
   function downloadText(name,content,mime="text/plain;charset=utf-8"){download(new Blob([content],{type:mime}),name);}
   $("downloadCode").onclick=()=>downloadText(activeFile,$("codeEditor").value,activeFile.endsWith(".html")?"text/html;charset=utf-8":activeFile.endsWith(".css")?"text/css;charset=utf-8":activeFile.endsWith(".js")?"text/javascript;charset=utf-8":"text/plain;charset=utf-8");
   $("downloadProject").onclick=()=>{projectFiles[activeFile]=$("codeEditor").value;Object.entries(projectFiles).forEach(([name,content])=>downloadText(name,content));setCodeStatus("Downloaded "+Object.keys(projectFiles).length+" project files. Your browser may ask permission for multiple downloads.");};
+  $("downloadProjectZip").onclick=async()=>{
+    projectFiles[activeFile]=$("codeEditor").value;
+    const button=$("downloadProjectZip");button.disabled=true;button.textContent="Preparing ZIP...";
+    try{
+      const {default:JSZip}=await import("https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm");
+      const zip=new JSZip();
+      Object.entries(projectFiles).forEach(([name,content])=>zip.file(name,content));
+      const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
+      download(blob,"jarvis-project.zip");
+      setCodeStatus("ZIP exported with "+Object.keys(projectFiles).length+" project files.");
+    }catch(error){setCodeStatus("ZIP export failed: "+error.message);}
+    finally{button.disabled=false;button.textContent="Export ZIP";}
+  };
   async function ask(prompt,target){const ai=window.JARVIS_AI;if(!ai?.reply){target.textContent="AI model is not ready. Enable it in Settings → Website AI model.";return;}target.textContent="Thinking...";try{const lang=$("language")?.value||"en";target.textContent=await ai.reply(prompt,lang,[]);}catch(e){target.textContent="AI error: "+e.message;}}
   $("askCode").onclick=()=>ask("Review and improve this code. Return the complete corrected code and explain important changes:\n"+$("codeEditor").value,$("codeAnswer"));
   $("brainAsk").onclick=()=>ask($("brainPrompt").value,$("brainAnswer"));
