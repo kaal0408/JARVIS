@@ -179,4 +179,9 @@ document.addEventListener("DOMContentLoaded", () => {
     ? "GPU acceleration will be tried first; CPU/WASM mode is the automatic fallback."
     : "No WebGPU detected. CPU/WASM mode is available; enable Local AI to download the model.");
   button.addEventListener("click", () => initialize());
+
+  // Automatically start the local model after the page loads.
+  // The browser cache helps avoid downloading model files again on later visits.
+  setStatus("Starting Local AI automatically...");
+  initialize();
 });
