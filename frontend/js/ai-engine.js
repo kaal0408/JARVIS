@@ -8,10 +8,14 @@ let loading = false;
 let initializationPromise = null;
 let lastError = "";
 let engineMode = "";
+let lastStatusAt = Date.now();
+let currentStatus = "Local AI has not started yet.";
 
 function setStatus(message) {
+  currentStatus = String(message || "");
+  lastStatusAt = Date.now();
   const node = document.getElementById("localAIStatus");
-  if (node) node.textContent = message;
+  if (node) node.textContent = currentStatus;
 }
 
 function supported() {
@@ -104,7 +108,7 @@ async function initializeInternal() {
             const prompt = messages.map(message =>
               (message.role === "system" ? "Instructions: " : message.role === "user" ? "User: " : "JARVIS: ") +
               String(message.content || "")
-            ).join("\\n") + "\\nJARVIS:";
+            ).join("\n") + "\nJARVIS:";
             const output = await generator(prompt, {
               max_new_tokens: Math.min(Number(max_tokens) || 160, 220),
               do_sample: false
@@ -169,6 +173,8 @@ window.JARVIS_AI = {
   initialize,
   isReady: () => Boolean(engine),
   getMode: () => engineMode,
+  getStatus: () => currentStatus,
+  getLastProgressAt: () => lastStatusAt,
   reply,
   getError: () => lastError
 };
