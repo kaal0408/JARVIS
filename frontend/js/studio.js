@@ -52,7 +52,17 @@
   main.appendChild(section);
   const tabs=section.querySelectorAll("[data-tab]");
   tabs.forEach(btn=>btn.addEventListener("click",()=>{tabs.forEach(x=>x.classList.toggle("active",x===btn));section.querySelectorAll(".studio-panel").forEach(p=>p.classList.toggle("active",p.id==="studio-"+btn.dataset.tab));}));
-  function showStudio(){if(typeof window.showPage==="function") window.showPage("home");document.querySelectorAll(".page").forEach(p=>p.classList.remove("active-page"));section.classList.add("active-page");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page==="studio"));$("pageTitle").textContent="JARVIS AI Studio";}
+  function showStudio(tab){
+    if(typeof window.showPage==="function") window.showPage("home");
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active-page"));
+    section.classList.add("active-page");
+    document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page==="studio"));
+    if($("pageTitle")) $("pageTitle").textContent="JARVIS AI Studio";
+    if(tab){
+      const target=section.querySelector('[data-tab="'+tab+'"]');
+      if(target) target.click();
+    }
+  }
   window.showStudio=showStudio;
   $("runCode").onclick=()=>{$("codePreview").srcdoc=$("codeEditor").value;};
   $("downloadCode").onclick=()=>download(new Blob([$("codeEditor").value],{type:"text/html"}),"jarvis-project.html");
