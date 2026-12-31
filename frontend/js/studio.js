@@ -61,7 +61,7 @@
         </div>
         <iframe id="codePreview" class="studio-preview" title="Code preview" sandbox="allow-scripts"></iframe>
         <p class="muted">Preview runs in a sandboxed frame. Do not run code you don't trust.</p>
-        <div class="studio-row"><button class="studio-btn" id="checkProject">Check project</button><button class="studio-btn primary" id="testWebsite">Test website</button><button class="studio-btn primary" id="autoFixProject">AI Auto-Fix</button><button class="studio-btn" id="clearConsole">Clear diagnostics</button></div>
+        <div class="studio-row"><button class="studio-btn" id="checkProject">Check project</button><button class="studio-btn primary" id="testWebsite">Test website</button><button class="studio-btn primary" id="autoFixProject">AI Auto-Fix</button><button class="studio-btn" id="debugProject">Debug project</button><button class="studio-btn" id="clearConsole">Clear diagnostics</button></div>
         <h3>Project diagnostics</h3><pre id="projectConsole" class="studio-output" role="log" aria-live="polite">Diagnostics will appear here. Run Check project or Preview.</pre>
         <div id="codeAnswer" class="studio-output">AI coding help will appear here when the AI model is enabled.</div>
       </div>
@@ -383,12 +383,33 @@
     frame.contentWindow.postMessage({jarvisRunSmokeTest:token},"*");
     setTimeout(()=>{window.removeEventListener("message",receive);if($("projectConsole").textContent.includes("Waiting for preview inspection…"))$("projectConsole").textContent+="\nERROR: Preview did not respond.";},2500);
   };
-  $("autoFixProject").onclick=()=>{
+  function buildProjectDebugTask(){
+    const previousDiagnostics=$("projectConsole").textContent||"";
     const results=checkProject();
-    const report=results.join("\n");
-    const task="Review the complete multi-file project and fix the issues reported by these diagnostics. Also check for closely related bugs. Keep the existing design and behavior unless a change is necessary. Return complete updated contents only for files that need changes. Diagnostics:\n"+report;
-    $("projectTask").value=task;
-    $("codeAnswer").textContent="Diagnostics collected. JARVIS will inspect the full project and propose fixes for your approval.";
+    const runtime=previousDiagnostics==="Diagnostics cleared."?"":previousDiagnostics;
+    const files=Object.keys(projectFiles);
+    const source=projectFiles[activeFile]||"";
+    const related=files.filter(name=>name!==activeFile&&(
+      source.includes(name)||source.includes(name.replace(/\\.[^.]+$/,""))
+    )).slice(0,5);
+    return [
+      "Perform a careful project-wide debugging review. Trace likely causes across file boundaries, check imports and referenced asset names, mismatched selectors, missing functions, inconsistent IDs, and runtime errors.",
+      "Preserve existing behavior and design. Return only complete replacement contents for files that truly need changes, in the required JSON format.",
+      "Active file: "+activeFile,
+      "Related files referenced by the active file: "+(related.join(", ")||"No direct filename references detected."),
+      "Static diagnostics:\n"+results.join("\n"),
+      "Captured preview/runtime diagnostics (may include older messages):\n"+runtime.slice(-2200),
+      "Do not execute or apply changes. JARVIS will show proposed file replacements for user approval."
+    ].join("\n\n");
+  }
+  $("autoFixProject").onclick=()=>{
+    $("projectTask").value="Review the complete multi-file project and fix the issues reported by the static diagnostics. Also check closely related bugs. Preserve existing design and behavior. Return complete updated contents only for files that need changes. Diagnostics:\n"+checkProject().join("\n");
+    $("codeAnswer").textContent="Static diagnostics collected. JARVIS will propose fixes for your approval.";
+    $("askCode").click();
+  };
+  $("debugProject").onclick=()=>{
+    $("projectTask").value=buildProjectDebugTask();
+    $("codeAnswer").textContent="Collecting static and preview diagnostics, then checking cross-file references. Proposed changes will require your approval.";
     $("askCode").click();
   };
   $("clearConsole").onclick=()=>$("projectConsole").textContent="Diagnostics cleared.";
@@ -459,7 +480,7 @@
     $("askCode").disabled=true;
     try{
       const language=$("language")?.value||"en";
-      const raw=await ai.reply(prompt,language,[]);
+      const raw=await ai.reply(prompt,language,[],{maxInputChars:10000});
       const cleaned=String(raw).trim().replace(/^\`\`\`(?:json)?\s*/i,"").replace(/\s*\`\`\`$/,"");
       const result=JSON.parse(cleaned);
       if(!result||typeof result!=="object"||!result.files||typeof result.files!=="object"||Array.isArray(result.files))throw new Error("The model did not return the required project JSON. Try a smaller request.");
