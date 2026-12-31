@@ -243,7 +243,7 @@
     try{
       const raw=await ai.reply(prompt,$("language")?.value||"en",[]);
       let suggestion=String(raw||"").trim();
-      suggestion=suggestion.replace(/^``[a-zA-Z0-9_+#.-]*\s*/, "").replace(/\s*``$/,"");
+      if(suggestion.startsWith("\x60\x60\x60"))suggestion=suggestion.replace(/^.{3}[^\n]*\n?/,"").replace(/\n?^.{3}$/m,"");
       if(!suggestion)throw new Error("The local model returned an empty completion.");
       if(suggestion.length>12000)throw new Error("Completion was too long. Try placing the cursor closer to the code you want completed.");
       pendingAICompletion={file,source,caret,suggestion};
