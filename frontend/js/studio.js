@@ -11,7 +11,15 @@
     .studio-panel{display:none}.studio-panel.active{display:block}.studio-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
     .studio-field{width:100%;min-height:220px;padding:12px;border:1px solid #aaa;border-radius:9px;background:var(--card,#fff);color:inherit;font:13px/1.5 monospace;resize:vertical}
     .studio-preview{width:100%;height:330px;border:1px solid #aaa;border-radius:9px;background:white}.studio-output{white-space:pre-wrap;padding:12px;border:1px solid #aaa;border-radius:9px;min-height:90px}
-    .studio-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.studio-panel input,.studio-panel textarea{max-width:100%}
+    .studio-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+    .studio-workspace{display:grid;grid-template-columns:180px minmax(0,1fr);gap:12px;margin:12px 0}
+    .studio-file-sidebar{border:1px solid #aaa;border-radius:9px;padding:12px;min-width:0}
+    .studio-file-list{display:grid;gap:6px;margin:10px 0}
+    .studio-file-btn{width:100%;text-align:left;padding:9px;border:1px solid var(--border,#ddd);border-radius:7px;background:var(--card,#fff);color:inherit;cursor:pointer;overflow-wrap:anywhere}
+    .studio-file-btn.active{border-color:#245eea;background:rgba(36,94,234,.1)}
+    .studio-file-heading{display:flex;justify-content:space-between;gap:8px;margin:0 0 7px}
+    .studio-editor-area{min-width:0}.studio-editor-area .studio-field{min-height:300px;height:100%;box-sizing:border-box}
+    @media(max-width:700px){.studio-workspace{grid-template-columns:1fr}.studio-file-list{display:flex;overflow-x:auto}.studio-file-btn{width:auto;min-width:110px}.studio-editor-area .studio-field{min-height:260px}}.studio-panel input,.studio-panel textarea{max-width:100%}
     @media(max-width:700px){.studio-grid{grid-template-columns:1fr}.studio-preview{height:260px}}
   `;
   document.head.appendChild(style);
@@ -30,10 +38,13 @@
         <button class="active" data-tab="code">Code Studio</button><button data-tab="brain">AI Brain</button><button data-tab="pdf">PDF Studio</button><button data-tab="chart">Chart Studio</button><button data-tab="agent">AI Agent</button>
       </div>
       <div id="studio-code" class="studio-panel active">
-        <div class="studio-row"><button class="studio-btn primary" id="runCode">Run preview</button><button class="studio-btn" id="saveCode">Save project</button><button class="studio-btn" id="downloadCode">Download HTML</button><button class="studio-btn" id="resetCode">Restore starter</button><button class="studio-btn" id="askCode">Ask JARVIS to improve</button></div><p id="codeSaveStatus" class="muted" role="status">Your code is saved only in this browser when you edit.</p>
-        <div class="studio-grid"><textarea id="codeEditor" class="studio-field" spellcheck="false"><!doctype html>
-<html><head><style>body{font-family:Arial;padding:24px}button{padding:10px}</style></head>
-<body><h1>Hello from JARVIS Code Studio</h1><button onclick="document.querySelector('h1').textContent='It works!'">Test me</button></body></html></textarea><iframe id="codePreview" class="studio-preview" title="Code preview" sandbox="allow-scripts"></iframe></div>
+        <div class="studio-row"><button class="studio-btn primary" id="runCode">Run preview</button><button class="studio-btn" id="saveCode">Save project</button><button class="studio-btn" id="downloadCode">Download current file</button><button class="studio-btn" id="downloadProject">Download all files</button><button class="studio-btn" id="resetCode">Restore starter</button><button class="studio-btn" id="askCode">Ask JARVIS to improve</button></div>
+        <p id="codeSaveStatus" class="muted" role="status">Project files are saved locally in this browser.</p>
+        <div class="studio-workspace">
+          <aside class="studio-file-sidebar"><strong>PROJECT FILES</strong><div id="codeFileList" class="studio-file-list"></div><p class="muted">HTML, CSS and JavaScript run in the preview. Python is editable and downloadable.</p></aside>
+          <div class="studio-editor-area"><div class="studio-file-heading"><strong id="activeFileName">index.html</strong><span id="activeFileType">HTML</span></div><textarea id="codeEditor" class="studio-field" spellcheck="false" aria-label="Project file editor"></textarea></div>
+        </div>
+        <iframe id="codePreview" class="studio-preview" title="Code preview" sandbox="allow-scripts"></iframe>
         <p class="muted">Preview runs in a sandboxed frame. Do not run code you don't trust.</p><div id="codeAnswer" class="studio-output">AI coding help will appear here when the AI model is enabled.</div>
       </div>
       <div id="studio-brain" class="studio-panel">
@@ -64,46 +75,72 @@
     }
   }
   window.showStudio=showStudio;
-  const starterCode = $("codeEditor").value;
-  const projectStorageKey = "jarvis_code_studio_project_v1";
+  const starterFiles = {
+    "index.html": "<!doctype html>\\n<html lang=\"en\">\\n<head>\\n  <meta charset=\"UTF-8\">\\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\\n  <title>My JARVIS Project</title>\\n  <link rel=\"stylesheet\" href=\"style.css\">\\n</head>\\n<body>\\n  <main class=\"app\">\\n    <h1>Hello from JARVIS Code Studio</h1>\\n    <p>Edit the HTML, CSS and JavaScript files to build your project.</p>\\n    <button id=\"demoButton\">Test JavaScript</button>\\n    <p id=\"demoResult\"></p>\\n  </main>\\n  <script src=\"script.js\"><\\/script>\\n</body>\\n</html>",
+    "style.css": "body { font-family: Arial, sans-serif; margin: 0; padding: 32px; background: #f4f6fb; color: #172033; }\\n.app { max-width: 680px; margin: auto; padding: 28px; background: white; border-radius: 16px; }\\nbutton { padding: 10px 16px; border: 0; border-radius: 8px; background: #245eea; color: white; cursor: pointer; }",
+    "script.js": "document.getElementById('demoButton')?.addEventListener('click', () => {\\n  document.getElementById('demoResult').textContent = 'JavaScript is working!';\\n});",
+    "main.py": "# JARVIS Code Studio Python file\\n# Edit and download this file. Python execution is not enabled in this browser preview.\\n\\ndef main():\\n    print('Hello from JARVIS')\\n\\nif __name__ == '__main__':\\n    main()"
+  };
+  const projectStorageKey = "jarvis_code_studio_workspace_v2";
+  let projectFiles = {...starterFiles};
+  let activeFile = "index.html";
   let saveTimer = null;
-  function setCodeStatus(message) {
-    const node = $("codeSaveStatus");
-    if (node) node.textContent = message;
+  function setCodeStatus(message) { const node=$("codeSaveStatus"); if(node) node.textContent=message; }
+  function renderFileList() {
+    const list=$("codeFileList"); list.replaceChildren();
+    Object.keys(projectFiles).forEach(name=>{
+      const button=document.createElement("button");
+      button.type="button"; button.className="studio-file-btn"+(name===activeFile?" active":"");
+      button.textContent=name; button.setAttribute("aria-pressed",String(name===activeFile));
+      button.addEventListener("click",()=>switchFile(name)); list.appendChild(button);
+    });
+    $("activeFileName").textContent=activeFile;
+    $("activeFileType").textContent=(activeFile.split(".").pop()||"FILE").toUpperCase();
   }
-  function saveProject(showMessage = true) {
-    try {
-      localStorage.setItem(projectStorageKey, $("codeEditor").value);
-      if (showMessage) setCodeStatus("Project saved in this browser on this device.");
-      return true;
-    } catch (error) {
-      setCodeStatus("Could not save locally. Browser storage may be full or disabled.");
-      return false;
-    }
+  function switchFile(name) {
+    if(!(name in projectFiles)) return;
+    projectFiles[activeFile]=$("codeEditor").value;
+    activeFile=name; $("codeEditor").value=projectFiles[name]; renderFileList();
+  }
+  function saveProject(showMessage=true) {
+    projectFiles[activeFile]=$("codeEditor").value;
+    try { localStorage.setItem(projectStorageKey,JSON.stringify(projectFiles)); if(showMessage)setCodeStatus("All project files saved in this browser on this device."); return true; }
+    catch(error){setCodeStatus("Could not save locally. Browser storage may be full or disabled.");return false;}
   }
   try {
-    const savedProject = localStorage.getItem(projectStorageKey);
-    if (savedProject !== null) {
-      $("codeEditor").value = savedProject;
-      setCodeStatus("Restored your last saved Code Studio project.");
-    }
-  } catch (error) {
-    setCodeStatus("Browser storage is unavailable. Use Download HTML to keep a copy.");
-  }
-  $("codeEditor").addEventListener("input", () => {
-    setCodeStatus("Unsaved changes…");
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => saveProject(false) && setCodeStatus("Auto-saved in this browser."), 700);
+    const saved=localStorage.getItem(projectStorageKey);
+    if(saved){const parsed=JSON.parse(saved);if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){const valid={};Object.entries(parsed).forEach(([name,value])=>{if(typeof name==="string"&&typeof value==="string"&&/^[a-zA-Z0-9._-]{1,64}$/.test(name))valid[name]=value;});if(Object.keys(valid).length)projectFiles=valid;}}
+    else {const legacy=localStorage.getItem("jarvis_code_studio_project_v1");if(legacy!==null)projectFiles["index.html"]=legacy;}
+  } catch(error){setCodeStatus("Saved project could not be read. You can restore the starter files.");}
+  if(!(activeFile in projectFiles)) activeFile=Object.keys(projectFiles)[0]||"index.html";
+  $("codeEditor").value=projectFiles[activeFile]; renderFileList();
+  $("codeEditor").addEventListener("input",()=>{
+    projectFiles[activeFile]=$("codeEditor").value;setCodeStatus("Unsaved changes…");clearTimeout(saveTimer);
+    saveTimer=setTimeout(()=>saveProject(false)&&setCodeStatus("Project auto-saved in this browser."),700);
   });
-  $("runCode").onclick=()=>{$("codePreview").srcdoc=$("codeEditor").value;};
+  function buildPreview() {
+    projectFiles[activeFile]=$("codeEditor").value;
+    const html=projectFiles["index.html"]||"<!doctype html><html><body><h1>Create index.html to preview</h1></body></html>";
+    const css=projectFiles["style.css"]||"";
+    const js=projectFiles["script.js"]||"";
+    const styleTag="<style>\\n"+css.replace(/<\\/style/gi,"<\\\\/style")+"\\n</style>";
+    const scriptTag="<script>\\n"+js.replace(/<\\/script/gi,"<\\\\/script")+"\\n<\\/script>";
+    let output=html;
+    if(/<\\/head\\s*>/i.test(output)) output=output.replace(/<\\/head\\s*>/i,styleTag+"\\n</head>");
+    else output=styleTag+output;
+    if(/<\\/body\\s*>/i.test(output)) output=output.replace(/<\\/body\\s*>/i,scriptTag+"\\n</body>");
+    else output+=scriptTag;
+    $("codePreview").srcdoc=output;setCodeStatus("Preview updated.");
+  }
+  $("runCode").onclick=buildPreview;
   $("saveCode").onclick=()=>saveProject();
   $("resetCode").onclick=()=>{
-    if (!window.confirm("Replace the current editor contents with the starter example? Download your work first if you want to keep it.")) return;
-    $("codeEditor").value = starterCode;
-    saveProject();
-    $("codePreview").srcdoc = starterCode;
+    if(!window.confirm("Replace all project files with the starter examples? Download your work first if you want to keep it."))return;
+    projectFiles={...starterFiles};activeFile="index.html";$("codeEditor").value=projectFiles[activeFile];renderFileList();saveProject();$("codePreview").srcdoc="";
   };
-  $("downloadCode").onclick=()=>download(new Blob([$("codeEditor").value],{type:"text/html;charset=utf-8"}),"jarvis-project.html");
+  function downloadText(name,content,mime="text/plain;charset=utf-8"){download(new Blob([content],{type:mime}),name);}
+  $("downloadCode").onclick=()=>downloadText(activeFile,$("codeEditor").value,activeFile.endsWith(".html")?"text/html;charset=utf-8":activeFile.endsWith(".css")?"text/css;charset=utf-8":activeFile.endsWith(".js")?"text/javascript;charset=utf-8":"text/plain;charset=utf-8");
+  $("downloadProject").onclick=()=>{projectFiles[activeFile]=$("codeEditor").value;Object.entries(projectFiles).forEach(([name,content])=>downloadText(name,content));setCodeStatus("Downloaded "+Object.keys(projectFiles).length+" project files. Your browser may ask permission for multiple downloads.");};
   async function ask(prompt,target){const ai=window.JARVIS_AI;if(!ai?.reply){target.textContent="AI model is not ready. Enable it in Settings → Website AI model.";return;}target.textContent="Thinking...";try{const lang=$("language")?.value||"en";target.textContent=await ai.reply(prompt,lang,[]);}catch(e){target.textContent="AI error: "+e.message;}}
   $("askCode").onclick=()=>ask("Review and improve this code. Return the complete corrected code and explain important changes:\n"+$("codeEditor").value,$("codeAnswer"));
   $("brainAsk").onclick=()=>ask($("brainPrompt").value,$("brainAnswer"));
