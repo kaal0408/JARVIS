@@ -237,3 +237,10 @@ body.dark .message-bubble { background: #252a39; }
 .message-bubble a:hover {
   color: var(--primary-hover);
 }
+
+
+.jarvis-code-block { margin: 12px 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #111827; color: #e5e7eb; text-align: left; }
+.jarvis-code-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 10px; background: #202938; color: #cbd5e1; font-size: 11px; }
+.jarvis-code-head button { border: 1px solid #64748b; border-radius: 6px; padding: 5px 9px; background: #334155; color: #fff; cursor: pointer; font-size: 11px; }
+.jarvis-code-block pre { margin: 0; padding: 12px; overflow-x: auto; white-space: pre; font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.jarvis-code-block code { color: inherit; }
