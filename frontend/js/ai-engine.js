@@ -149,7 +149,7 @@ async function reply(prompt, language, history) {
   const result = await engine.chat.completions.create({
     messages,
     temperature: 0.4,
-    max_tokens: codingRequest ? 1400 : 500
+    max_tokens: codingRequest ? 2600 : 650
   });
 
   return result?.choices?.[0]?.message?.content?.trim() || "";
