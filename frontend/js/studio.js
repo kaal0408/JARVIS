@@ -47,7 +47,10 @@
           <div class="studio-editor-area"><div class="studio-file-heading"><strong id="activeFileName">index.html</strong><span id="activeFileType">HTML</span></div><textarea id="codeEditor" class="studio-field" spellcheck="false" aria-label="Project file editor"></textarea></div>
         </div>
         <iframe id="codePreview" class="studio-preview" title="Code preview" sandbox="allow-scripts"></iframe>
-        <p class="muted">Preview runs in a sandboxed frame. Do not run code you don't trust.</p><div id="codeAnswer" class="studio-output">AI coding help will appear here when the AI model is enabled.</div>
+        <p class="muted">Preview runs in a sandboxed frame. Do not run code you don't trust.</p>
+        <div class="studio-row"><button class="studio-btn" id="checkProject">Check project</button><button class="studio-btn" id="clearConsole">Clear diagnostics</button></div>
+        <h3>Project diagnostics</h3><pre id="projectConsole" class="studio-output" role="log" aria-live="polite">Diagnostics will appear here. Run Check project or Preview.</pre>
+        <div id="codeAnswer" class="studio-output">AI coding help will appear here when the AI model is enabled.</div>
       </div>
       <div id="studio-brain" class="studio-panel">
         <h3>Ask the JARVIS AI model</h3><textarea id="brainPrompt" class="studio-field" placeholder="Ask a question, request reasoning, or ask for code..."></textarea><div class="studio-row"><button class="studio-btn primary" id="brainAsk">Ask JARVIS</button></div><div id="brainAnswer" class="studio-output">Enable the AI model in Settings to use open-ended AI answers.</div>
@@ -151,19 +154,51 @@
     projectFiles[activeFile]=$("codeEditor").value;setCodeStatus("Unsaved changes…");clearTimeout(saveTimer);
     saveTimer=setTimeout(()=>saveProject(false)&&setCodeStatus("Project auto-saved in this browser."),700);
   });
+  function logDiagnostic(message) {
+    const panel=$("projectConsole");
+    if(!panel)return;
+    panel.textContent=(panel.textContent==="Diagnostics will appear here. Run Check project or Preview."?"":panel.textContent+"\n")+String(message).slice(0,1200);
+  }
+  function checkProject() {
+    projectFiles[activeFile]=$("codeEditor").value;
+    const results=[];
+    const html=projectFiles["index.html"]||"", js=projectFiles["script.js"]||"", css=projectFiles["style.css"]||"";
+    if(!html.trim())results.push("WARNING: index.html is empty or missing.");
+    else {
+      if(!/<html[\s>]/i.test(html))results.push("WARNING: index.html has no html element.");
+      if(!/<body[\s>]/i.test(html))results.push("WARNING: index.html has no body element.");
+    }
+    if(js.trim()){try{new Function(js);results.push("PASS: script.js syntax is valid.");}catch(error){results.push("ERROR: script.js syntax — "+error.message);}}
+    else results.push("INFO: script.js is empty or missing.");
+    if(css.trim()){const opens=(css.match(/{/g)||[]).length,closes=(css.match(/}/g)||[]).length;results.push(opens===closes?"PASS: style.css brace counts match.":"WARNING: style.css has mismatched braces.");}
+    else results.push("INFO: style.css is empty or missing.");
+    results.push("INFO: Python files are not executed by the browser checker.");
+    $("projectConsole").textContent=results.join("\n");
+    setCodeStatus(results.some(x=>x.startsWith("ERROR:"))?"Project check found errors.":"Project check complete.");
+    return results;
+  }
+  $("checkProject").onclick=checkProject;
+  $("clearConsole").onclick=()=>$("projectConsole").textContent="Diagnostics cleared.";
+  window.addEventListener("message",event=>{
+    const frame=$("codePreview");
+    if(!frame||event.source!==frame.contentWindow||!event.data||event.data.jarvisStudioLog!==true)return;
+    logDiagnostic(event.data.level+": "+event.data.message);
+  });
   function buildPreview() {
     projectFiles[activeFile]=$("codeEditor").value;
     const html=projectFiles["index.html"]||"<!doctype html><html><body><h1>Create index.html to preview</h1></body></html>";
-    const css=projectFiles["style.css"]||"";
-    const js=projectFiles["script.js"]||"";
+    const css=projectFiles["style.css"]||"", js=projectFiles["script.js"]||"";
     const styleTag="<style>\n"+css.replace(/<\/style/gi,"<\\/style")+"\n</style>";
-    const scriptTag="<script>\n"+js.replace(/<\/script/gi,"<\\/script")+"\n<\/script>";
+    const safeJs=js.replace(/<\/script/gi,"<\\/script");
+    const monitor="<script>(function(){function send(level,args){try{parent.postMessage({jarvisStudioLog:true,level:level,message:Array.from(args).map(function(x){try{return typeof x==='string'?x:JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}}window.addEventListener('error',function(e){send('ERROR',[e.message+' at line '+e.lineno])});window.addEventListener('unhandledrejection',function(e){send('PROMISE ERROR',[e.reason&&e.reason.message||e.reason])});var old=console.error;console.error=function(){send('CONSOLE ERROR',arguments);old.apply(console,arguments)};var warn=console.warn;console.warn=function(){send('WARNING',arguments);warn.apply(console,arguments)};})();<\/script>";
+    const scriptTag=monitor+"<script>\n"+safeJs+"\n<\/script>";
     let output=html;
-    if(/<\/head\s*>/i.test(output)) output=output.replace(/<\/head\s*>/i,styleTag+"\n</head>");
+    if(/<\/head\s*>/i.test(output))output=output.replace(/<\/head\s*>/i,styleTag+"\n</head>");
     else output=styleTag+output;
-    if(/<\/body\s*>/i.test(output)) output=output.replace(/<\/body\s*>/i,scriptTag+"\n</body>");
+    if(/<\/body\s*>/i.test(output))output=output.replace(/<\/body\s*>/i,scriptTag+"\n</body>");
     else output+=scriptTag;
-    $("codePreview").srcdoc=output;setCodeStatus("Preview updated.");
+    $("projectConsole").textContent="Preview started. Runtime errors and console warnings will appear here.";
+    $("codePreview").srcdoc=output;setCodeStatus("Preview updated. Runtime diagnostics are active.");
   }
   $("runCode").onclick=buildPreview;
   $("saveCode").onclick=()=>saveProject();
