@@ -56,7 +56,13 @@ router.get("/status", (req, res) => {
     workflows: ["jarvis-command-workflow"],
     mcp: {
       configured: mcpClient.isConfigured(),
-      accessProtected: Boolean(process.env.JARVIS_MCP_ACCESS_TOKEN)
+      accessProtected: Boolean(process.env.JARVIS_MCP_ACCESS_TOKEN),
+      server: {
+        enabled: Boolean(process.env.JARVIS_MCP_ACCESS_TOKEN),
+        endpoint: "/api/mastra/mcp",
+        transport: "Streamable HTTP",
+        tools: ["getCurrentTimeTool", "jarvisIntentTool", "run_jarvisCommandWorkflow"]
+      }
     }
   });
 });
