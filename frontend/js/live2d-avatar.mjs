@@ -201,7 +201,7 @@ function init() {
   $("unloadLive2dButton")?.addEventListener("click", () => {
     destroyViewer();
     $("live2dPlaceholder")?.classList.remove("hidden");
-    setStatus("Avatar unloaded. JARVIS chat and voice are still available.");
+    setStatus("Custom Live2D model unloaded. Built-in anime assistant remains available.");
   });
   $("saveLive2dSettingsButton")?.addEventListener("click", () => {
     saveSettings();
