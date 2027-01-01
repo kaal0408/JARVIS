@@ -63,6 +63,7 @@ test("home page is served", async () => {
 
   assert.equal(response.status, 200);
   assert.match(html, /JARVIS AI 8\.0/);
+  assert.match(html, /js\/studio\.js\?v=1/);
 });
 
 test("security headers are present", async () => {
@@ -237,4 +238,16 @@ test("JARVIS hosted MCP server rejects invalid bearer tokens", async () => {
     if (previous === undefined) delete process.env.JARVIS_MCP_ACCESS_TOKEN;
     else process.env.JARVIS_MCP_ACCESS_TOKEN = previous;
   }
+});
+
+
+test("AI Studio JavaScript is served and includes the Code Studio workspace", async () => {
+  const response = await fetch(baseUrl + "/js/studio.js");
+  const source = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.match(source, /Code Studio/);
+  assert.match(source, /runCode/);
+  assert.match(source, /downloadProjectZip/);
+  assert.match(source, /window\.JARVIS_AI/);
 });
