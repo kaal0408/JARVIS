@@ -94,6 +94,8 @@ async function initializeInternal() {
           if (progress?.status === "progress" && progress?.file) {
             const percent = Number.isFinite(progress.progress) ? Math.round(progress.progress) : 0;
             setStatus("Downloading CPU model: " + progress.file + " " + percent + "%");
+          } else if (progress?.status === "done") {
+            setStatus("CPU model files downloaded. Initializing the on-device runtime...");
           } else if (progress?.status) {
             setStatus("CPU model: " + progress.status);
           }
