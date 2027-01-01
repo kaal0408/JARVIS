@@ -23,7 +23,7 @@ pip install -r requirements.txt
 python server.py
 ```
 
-The first connection downloads the selected Whisper model. Set `JARVIS_WHISPER_MODEL` to `tiny`, `base` (default), or `small` to trade accuracy for memory and speed. The model runs on CPU and automatically detects English/Hindi speech.
+The first connection downloads the selected Whisper model. Set `JARVIS_WHISPER_MODEL` to `tiny` (default), `base`, or `small` to trade accuracy for memory and speed. The model runs on CPU and automatically detects English/Hindi speech.
 
 The service listens on `0.0.0.0:$PORT` (default 7860). Health check: `/health`.
 
@@ -37,7 +37,7 @@ Create a new **Web Service** from this same GitHub repository:
 - Start Command: `python server.py`
 - Health Check Path: `/health`
 - Environment:
-  - `JARVIS_WHISPER_MODEL=base`
+  - `JARVIS_WHISPER_MODEL=tiny`
   - `JARVIS_ALLOWED_ORIGINS=https://your-existing-jarvis-site.onrender.com`
 
 Do not replace or modify the existing Node service. Add the new service URL to the JARVIS website's optional voice-service setting after it is deployed.
