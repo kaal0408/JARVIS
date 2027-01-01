@@ -62,7 +62,7 @@ test("home page is served", async () => {
   const html = await response.text();
 
   assert.equal(response.status, 200);
-  assert.match(html, /JARVIS AI 8\.0/);
+  assert.match(html, /JARVIS AI 8\\.0/);
 });
 
 test("security headers are present", async () => {
@@ -83,7 +83,7 @@ test("PWA manifest and service worker are served", async () => {
   assert.equal(manifest.icons[0].src, "icons/jarvis-icon.svg");
   assert.equal(workerResponse.status, 200);
   assert.match(worker, /jarvis-static-v8/);
-  assert.match(worker, /url\.pathname\.startsWith\("\/api\/"/);
+  assert.match(worker, /url\\.pathname\\.startsWith\\("\\/api\\\/"\\)/);
 });
 
 test("Mastra status exposes registered deterministic tools", async () => {
@@ -171,4 +171,39 @@ test("Mastra workflow rejects unsupported commands", async () => {
 
   assert.equal(response.status, 400);
   assert.equal(data.success, false);
+});
+
+test("MCP tool routes stay protected when no access token is configured", async () => {
+  const previous = process.env.JARVIS_MCP_ACCESS_TOKEN;
+  delete process.env.JARVIS_MCP_ACCESS_TOKEN;
+  try {
+    const response = await fetch(baseUrl + "/api/mastra/mcp/tools");
+    const data = await response.json();
+    assert.equal(response.status, 503);
+    assert.equal(data.success, false);
+  } finally {
+    if (previous === undefined) delete process.env.JARVIS_MCP_ACCESS_TOKEN;
+    else process.env.JARVIS_MCP_ACCESS_TOKEN = previous;
+  }
+});
+
+test("MCP tool execution requires an explicit confirmation flag", async () => {
+  const previous = process.env.JARVIS_MCP_ACCESS_TOKEN;
+  process.env.JARVIS_MCP_ACCESS_TOKEN = "unit-test-token";
+  try {
+    const response = await fetch(baseUrl + "/api/mastra/mcp/execute", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer unit-test-token"
+      },
+      body: JSON.stringify({ toolName: "external_demo", arguments: {}, confirmed: false })
+    });
+    const data = await response.json();
+    assert.equal(response.status, 400);
+    assert.equal(data.success, false);
+  } finally {
+    if (previous === undefined) delete process.env.JARVIS_MCP_ACCESS_TOKEN;
+    else process.env.JARVIS_MCP_ACCESS_TOKEN = previous;
+  }
 });
