@@ -166,7 +166,12 @@ function applyAvatarMode(enabled) {
 }
 
 function init() {
-  const settings = readSettings();
+  let settings = readSettings();
+  // Enable Avatar Mode by default once, while preserving a later user choice.
+  if (settings.live2dModePreferenceSet !== true) {
+    settings = { ...settings, live2dEnabled: true, live2dModePreferenceSet: true };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  }
   if ($("live2dModelUrl")) $("live2dModelUrl").value = settings.live2dModelUrl || "";
   if ($("live2dCoreUrl")) $("live2dCoreUrl").value = settings.live2dCoreUrl || "";
   const modeToggle = $("live2dModeToggle");
@@ -174,7 +179,7 @@ function init() {
     modeToggle.checked = Boolean(settings.live2dEnabled);
     applyAvatarMode(modeToggle.checked);
     modeToggle.addEventListener("change", () => {
-      const updated = { ...readSettings(), live2dEnabled: modeToggle.checked };
+      const updated = { ...readSettings(), live2dEnabled: modeToggle.checked, live2dModePreferenceSet: true };
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(updated));
       applyAvatarMode(modeToggle.checked);
     });
