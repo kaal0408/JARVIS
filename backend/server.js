@@ -34,7 +34,7 @@ function createApp() {
     }
 
     const authorization = req.get("authorization") || "";
-    const supplied = authorization.replace(/^Bearer\\s+/i, "");
+    const supplied = authorization.replace(/^Bearer\s+/i, "");
     const expectedBuffer = Buffer.from(expected);
     const suppliedBuffer = Buffer.from(supplied);
     const valid = expectedBuffer.length === suppliedBuffer.length &&
