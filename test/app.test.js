@@ -62,9 +62,20 @@ test("home page is served", async () => {
   const html = await response.text();
 
   assert.equal(response.status, 200);
-  assert.match(html, /JARVIS AI 8\.0/);
+  assert.match(html, /JARVIS AI 8\\.0/);
+  assert.ok(html.includes('id="live2dStage"'));
+  assert.ok(html.includes('id="live2dModelUrl"'));
+  assert.ok(html.includes('js/live2d-avatar.mjs'));
 });
 
+test("Live2D avatar module is served", async () => {
+  const response = await fetch(baseUrl + "/js/live2d-avatar.mjs");
+  const source = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.ok(source.includes("Live2DModel.from"));
+  assert.ok(source.includes("live2dCoreUrl"));
+});
 test("security headers are present", async () => {
   const response = await fetch(baseUrl + "/api/health");
 
