@@ -120,6 +120,7 @@ const mastra = new Mastra({
 
 module.exports = {
   mastra,
+  mcpServer,
   jarvisIntentTool,
   getCurrentTimeTool,
   jarvisCommandWorkflow
