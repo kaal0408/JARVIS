@@ -207,3 +207,34 @@ test("MCP tool execution requires an explicit confirmation flag", async () => {
     else process.env.JARVIS_MCP_ACCESS_TOKEN = previous;
   }
 });
+
+
+test("JARVIS hosted MCP server stays disabled until an access token is configured", async () => {
+  const previous = process.env.JARVIS_MCP_ACCESS_TOKEN;
+  delete process.env.JARVIS_MCP_ACCESS_TOKEN;
+  try {
+    const response = await fetch(baseUrl + "/api/mastra/mcp");
+    const data = await response.json();
+    assert.equal(response.status, 503);
+    assert.equal(data.success, false);
+  } finally {
+    if (previous === undefined) delete process.env.JARVIS_MCP_ACCESS_TOKEN;
+    else process.env.JARVIS_MCP_ACCESS_TOKEN = previous;
+  }
+});
+
+test("JARVIS hosted MCP server rejects invalid bearer tokens", async () => {
+  const previous = process.env.JARVIS_MCP_ACCESS_TOKEN;
+  process.env.JARVIS_MCP_ACCESS_TOKEN = "unit-test-secret";
+  try {
+    const response = await fetch(baseUrl + "/api/mastra/mcp", {
+      headers: { Authorization: "Bearer wrong-token" }
+    });
+    const data = await response.json();
+    assert.equal(response.status, 401);
+    assert.equal(data.success, false);
+  } finally {
+    if (previous === undefined) delete process.env.JARVIS_MCP_ACCESS_TOKEN;
+    else process.env.JARVIS_MCP_ACCESS_TOKEN = previous;
+  }
+});
