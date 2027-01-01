@@ -1,43 +1,36 @@
-# JARVIS remote MCP setup
+# JARVIS MCP server setup
 
-JARVIS can connect to one trusted remote Model Context Protocol (MCP) server through Mastra. The existing browser-local AI model, chat, voice, language switching, and workflow endpoints remain separate and continue to work without a hosted AI model API.
+JARVIS includes its own Mastra MCP server, hosted on the same Render service. It exposes the deterministic JARVIS tools and command workflow over the official Streamable HTTP transport. No separate MCP hosting account or paid model API is required.
 
-## Render environment variables
+## Enable it on Render
 
-Configure these in the JARVIS Render service under **Environment**:
+1. Open the JARVIS web service in the Render dashboard.
+2. Open **Environment**.
+3. Add `JARVIS_MCP_ACCESS_TOKEN` with a long random secret (at least 32 random characters). Generate it in a password manager or with a secure random generator.
+4. Save changes and redeploy.
 
-- `JARVIS_MCP_SERVER_URL`: the remote MCP server's Streamable HTTP endpoint. Use an HTTPS URL. HTTP is accepted only for localhost development.
-- `JARVIS_MCP_SERVER_TOKEN`: optional bearer token required by that remote MCP server.
-- `JARVIS_MCP_ACCESS_TOKEN`: a long, random secret used to protect JARVIS's MCP discovery and execution endpoints. Do not expose this value in frontend JavaScript or public chat messages.
+Do not commit this secret to GitHub, place it in frontend JavaScript, or share it in screenshots or chat.
 
-If `JARVIS_MCP_SERVER_URL` is empty, MCP remains unconfigured and all existing JARVIS features continue to work. Generate a strong access token rather than reusing a password.
+## Connect an MCP client
 
-## Protected endpoints
+Server URL:
 
-All endpoints below are relative to `/api/mastra`:
-
-- `GET /mcp/tools` — discover tool names and descriptions.
-- `POST /mcp/execute` — execute one discovered tool.
-
-Send `Authorization: Bearer YOUR_JARVIS_MCP_ACCESS_TOKEN` with both requests.
-
-Example execution body:
-
-```json
-{
-  "toolName": "external_example_tool",
-  "arguments": {},
-  "confirmed": true
-}
+```
+https://jarvis-c8gv.onrender.com/api/mastra/mcp
 ```
 
-The `confirmed: true` field is required so an execution cannot happen accidentally. Use only MCP servers you trust: their tools may read or change data in connected services. A remote server may also require its own credentials or paid service account; MCP itself is an open protocol, not a guarantee that every connected service is free.
+Transport: Streamable HTTP.
 
-## Test
+Every MCP request must include:
 
-1. Open `/api/mastra/status` and confirm the `mcp` status object is present.
-2. Use Hoppscotch to call `GET /api/mastra/mcp/tools` with the JARVIS bearer token.
-3. Confirm the returned tool list matches the trusted MCP server.
-4. Only then test a harmless, read-only tool using the execute endpoint and `confirmed: true`.
+```
+Authorization: Bearer YOUR_JARVIS_MCP_ACCESS_TOKEN
+```
 
-Do not paste either token into the browser console, screenshots, GitHub, or this chat.
+The server exposes the JARVIS current-time tool, intent-routing tool, and command workflow. These are deterministic capabilities; JARVIS's browser-local model remains unchanged.
+
+## Verify
+
+Open `/api/mastra/status`. The MCP server section should show `enabled: true` after the token is configured. A browser GET to the MCP endpoint is not a complete MCP test because MCP uses JSON-RPC over Streamable HTTP. Use a compatible MCP client or MCP Inspector with the bearer token.
+
+If no token is configured, the endpoint returns HTTP 503 and remains closed. Invalid tokens return HTTP 401.
