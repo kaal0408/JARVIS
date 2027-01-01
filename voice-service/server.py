@@ -10,9 +10,9 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pipecat.audio.vad.silero import SileroVADAnalyzer
-from pipecat.frames.frames import TranscriptionFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineWorker
+from pipecat.processors.audio.vad_processor import VADProcessor
 from pipecat.services.whisper.stt import WhisperSTTService
 from pipecat.transports.base_transport import TransportParams
 from pipecat.transports.smallwebrtc.connection import SmallWebRTCConnection
@@ -22,6 +22,10 @@ from pipecat.transports.smallwebrtc.request_handler import (
     SmallWebRTCRequestHandler,
 )
 from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
+from pipecat.turns.user_start import VADUserTurnStartStrategy
+from pipecat.turns.user_stop import SpeechTimeoutUserTurnStopStrategy
+from pipecat.turns.user_turn_processor import UserTurnProcessor
+from pipecat.turns.user_turn_strategies import UserTurnStrategies
 from pipecat.workers.runner import WorkerRunner
 
 ALLOWED_ORIGINS = [
@@ -29,7 +33,7 @@ ALLOWED_ORIGINS = [
     for item in os.getenv("JARVIS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
     if item.strip()
 ]
-MODEL = os.getenv("JARVIS_WHISPER_MODEL", "base")
+MODEL = os.getenv("JARVIS_WHISPER_MODEL", "tiny")
 handler = SmallWebRTCRequestHandler()
 
 
@@ -74,19 +78,27 @@ async def run_voice_session(connection: SmallWebRTCConnection):
         params=TransportParams(
             audio_in_enabled=True,
             audio_out_enabled=False,
-            vad_analyzer=SileroVADAnalyzer(),
         ),
     )
 
+    vad = VADProcessor(vad_analyzer=SileroVADAnalyzer())
     stt = WhisperSTTService(
         model=MODEL,
         language=None,
         device="cpu",
     )
+    turns = UserTurnProcessor(
+        user_turn_strategies=UserTurnStrategies(
+            start=[VADUserTurnStartStrategy(enable_interruptions=False)],
+            stop=[SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=0.8)],
+        )
+    )
 
     pipeline = Pipeline([
         transport.input(),
+        vad,
         stt,
+        turns,
         transport.output(),
     ])
     worker = PipelineWorker(pipeline, enable_rtvi=True)
