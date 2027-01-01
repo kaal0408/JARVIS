@@ -36,7 +36,9 @@ Create a new **Web Service** from this same GitHub repository:
 - Build Command: `pip install -r requirements.txt`
 - Start Command: `python server.py`
 - Health Check Path: `/health`
-- Environment: `JARVIS_WHISPER_MODEL=base`
+- Environment:
+  - `JARVIS_WHISPER_MODEL=base`
+  - `JARVIS_ALLOWED_ORIGINS=https://your-existing-jarvis-site.onrender.com`
 
 Do not replace or modify the existing Node service. Add the new service URL to the JARVIS website's optional voice-service setting after it is deployed.
 
@@ -46,4 +48,4 @@ Local Whisper inference is CPU- and memory-intensive. Render's smallest instance
 
 ## Privacy
 
-Audio is processed by this service and is not intentionally saved to disk. Transcripts are passed to the open JARVIS page for processing. Do not expose this service publicly until you have added appropriate authentication and origin restrictions for your deployment.
+Audio is processed by this service and is not intentionally saved to disk. Transcripts are passed to the open JARVIS page for processing. The signaling endpoints reject browser requests unless their Origin exactly matches `JARVIS_ALLOWED_ORIGINS`. Set this variable to your deployed JARVIS website URL before enabling the service. This origin check is a browser security boundary, not account authentication; do not share the service URL as a private API credential.
