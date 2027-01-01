@@ -20,5 +20,11 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Check JavaScript syntax
         run: npm run check
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check voice service syntax
+        run: python -m py_compile voice-service/server.py
       - name: Run backend tests
         run: npm test
