@@ -173,7 +173,10 @@ function showPage(page) {
   if ($("pageTitle")) $("pageTitle").textContent = titles[page];
   $("sidebar")?.classList.remove("open");
 
-  if (page === "dashboard") updateDashboard();
+  if (page === "dashboard") {
+    updateDashboard();
+    loadMastraObservability();
+  }
   if (page === "tasks") renderTasks();
   if (page === "notes") renderNotes();
   if (page === "reminders") renderReminders();
@@ -660,6 +663,63 @@ function updateDashboard() {
         </div>
       </div>
     `).join("") || '<p class="muted">No upcoming reminders.</p>';
+  }
+}
+
+/* MAStra OPERATIONS DASHBOARD */
+let mastraMetricsLoading = false;
+
+function setMetricText(id, value) {
+  const element = $(id);
+  if (element) element.textContent = value;
+}
+
+function renderMastraRuns(runs) {
+  const list = $("mastraRecentRuns");
+  if (!list) return;
+  const safeRuns = Array.isArray(runs) ? runs.slice(0, 8) : [];
+  setMetricText("mastraRecentCount", safeRuns.length + " shown");
+  if (!safeRuns.length) {
+    list.innerHTML = '<p class="muted">No JARVIS AI operations have been recorded yet.</p>';
+    return;
+  }
+  list.innerHTML = safeRuns.map(run => {
+    const status = ["success", "error", "rejected"].includes(run.status) ? run.status : "unknown";
+    const operation = ["bridge", "workflow"].includes(run.operation) ? run.operation : "operation";
+    const intent = ["chat", "weather", "search", "time", "note", "reminder", "code", "unknown"].includes(run.intent) ? run.intent : "unknown";
+    const duration = Number.isFinite(run.durationMs) ? Math.max(0, Math.round(run.durationMs)) + " ms" : "—";
+    const timestamp = run.timestamp ? formatDate(run.timestamp) : "Time unavailable";
+    return '<article class="mastra-run-row">' +
+      '<div class="mastra-run-main"><strong>' + escapeHTML(operation) + ' · ' + escapeHTML(intent) + '</strong>' +
+      '<small>' + escapeHTML(timestamp) + '</small></div>' +
+      '<span class="mastra-run-duration">' + escapeHTML(duration) + '</span>' +
+      '<span class="mastra-run-status status-' + status + '">' + escapeHTML(status) + '</span>' +
+      '</article>';
+  }).join("");
+}
+
+async function loadMastraObservability() {
+  if (mastraMetricsLoading) return;
+  const status = $("mastraMetricsStatus");
+  const button = $("refreshMastraMetrics");
+  mastraMetricsLoading = true;
+  if (button) button.disabled = true;
+  if (status) status.textContent = "Refreshing JARVIS operational metrics…";
+  try {
+    const result = await fetchJSON("/api/mastra/observability");
+    const totals = result.totals || {};
+    setMetricText("mastraRunCount", Number.isFinite(totals.runs) ? totals.runs : 0);
+    setMetricText("mastraSuccessCount", Number.isFinite(totals.succeeded) ? totals.succeeded : 0);
+    setMetricText("mastraFailedCount", Number.isFinite(totals.failed) ? totals.failed : 0);
+    setMetricText("mastraAverageDuration", (Number.isFinite(totals.averageDurationMs) ? totals.averageDurationMs : 0) + " ms");
+    renderMastraRuns(result.recentRuns);
+    if (status) status.textContent = "Connected · metrics are stored in server memory and reset when the server restarts.";
+  } catch (error) {
+    if (status) status.textContent = "Metrics endpoint is not available yet. Merge the Mastra observability backend update first, then refresh. (" + error.message + ")";
+    renderMastraRuns([]);
+  } finally {
+    mastraMetricsLoading = false;
+    if (button) button.disabled = false;
   }
 }
 
@@ -1635,6 +1695,7 @@ function setupEvents() {
   });
 
   $("newChatButton")?.addEventListener("click", newChat);
+  $("refreshMastraMetrics")?.addEventListener("click", loadMastraObservability);
   $("themeButton")?.addEventListener("click", toggleTheme);
 
   $("menuButton")?.addEventListener("click", () => {
