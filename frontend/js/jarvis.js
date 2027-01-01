@@ -23,7 +23,8 @@ const STORE = {
 const DEFAULT_SETTINGS = {
   assistantName: "JARVIS",
   language: "en",
-  continuousVoice: false
+  continuousVoice: false,
+  pipecatVoiceUrl: ""
 };
 
 let data = {
@@ -40,6 +41,8 @@ let currentChatId = null;
 let recognition = null;
 let listening = false;
 let voiceLoopEnabled = false;
+let pipecatListening = false;
+let voiceReplyPending = false;
 let installPrompt = null;
 let sending = false;
 let pendingWeatherChart = false;
@@ -1336,6 +1339,10 @@ async function sendCommand() {
       ? buildHTMLCalendarReply()
       : await localAnswer(text);
     addMessage("assistant", reply);
+    if (voiceReplyPending) {
+      voiceReplyPending = false;
+      speakText(reply);
+    }
     await notifyMastraBridge(text, reply);
   } catch (error) {
     console.error("JARVIS command error:", error);
@@ -1439,9 +1446,46 @@ function setupRecognition() {
   };
 }
 
-function startVoice() {
+async function startVoice() {
+  if (pipecatListening) {
+    pipecatListening = false;
+    await window.JARVIS_PIPECAT?.stop();
+    if ($("voiceButton")) $("voiceButton").textContent = "🎙";
+    if ($("voiceStatus")) $("voiceStatus").textContent = "Voice stopped.";
+    return;
+  }
+
+  const voiceUrl = String(data.settings.pipecatVoiceUrl || "").trim();
+  if (voiceUrl && window.JARVIS_PIPECAT) {
+    voiceLoopEnabled = false;
+    pipecatListening = true;
+    if ($("voiceButton")) $("voiceButton").textContent = "⏹";
+    try {
+      await window.JARVIS_PIPECAT.start(
+        voiceUrl,
+        transcript => {
+          pipecatListening = false;
+          voiceReplyPending = true;
+          if ($("voiceButton")) $("voiceButton").textContent = "🎙";
+          if ($("command")) $("command").value = transcript;
+          sendCommand();
+        },
+        status => {
+          if ($("voiceStatus")) $("voiceStatus").textContent = status;
+        }
+      );
+      return;
+    } catch (error) {
+      console.warn("Pipecat voice unavailable; using browser voice:", error);
+      pipecatListening = false;
+      if ($("voiceButton")) $("voiceButton").textContent = "🎙";
+      if ($("voiceStatus")) $("voiceStatus").textContent =
+        "Pipecat unavailable. Trying browser voice...";
+    }
+  }
+
   if (!recognition) {
-    alert("Voice input is not supported. Try Chrome.");
+    alert("Voice input is not supported in this browser, and the JARVIS voice service is not connected.");
     return;
   }
 
@@ -1472,6 +1516,7 @@ function saveSettings() {
 
   data.settings.language = $("defaultLanguage")?.value || "en";
   data.settings.continuousVoice = $("continuousVoice")?.checked || false;
+  data.settings.pipecatVoiceUrl = String($("pipecatVoiceUrl")?.value || "").trim().replace(/\\/$/, "");
   data.theme = $("darkTheme")?.checked ? "dark" : "light";
 
   saveStore(STORE.settings, data.settings);
@@ -1604,6 +1649,9 @@ function refreshAll() {
   }
   if ($("continuousVoice")) {
     $("continuousVoice").checked = data.settings.continuousVoice;
+  }
+  if ($("pipecatVoiceUrl")) {
+    $("pipecatVoiceUrl").value = data.settings.pipecatVoiceUrl || "";
   }
   if ($("language")) {
     $("language").value = data.settings.language;
