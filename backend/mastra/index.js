@@ -1,6 +1,7 @@
 "use strict";
 
 const { Mastra } = require("@mastra/core");
+const { MCPServer } = require("@mastra/mcp");
 const { createTool } = require("@mastra/core/tools");
 const { createStep, createWorkflow } = require("@mastra/core/workflows");
 const { z } = require("zod");
@@ -97,6 +98,15 @@ const jarvisCommandWorkflow = createWorkflow({
   .then(normalizeCommandStep)
   .then(executeCommandStep)
   .commit();
+
+const mcpServer = new MCPServer({
+  id: "jarvis-mcp-server",
+  name: "JARVIS MCP Server",
+  version: "1.0.0",
+  description: "Exposes JARVIS deterministic tools and command workflow over Model Context Protocol.",
+  tools: { jarvisIntentTool, getCurrentTimeTool },
+  workflows: { jarvisCommandWorkflow }
+});
 
 const mastra = new Mastra({
   tools: {
