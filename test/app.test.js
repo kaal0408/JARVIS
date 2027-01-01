@@ -82,7 +82,7 @@ test("PWA manifest and service worker are served", async () => {
   assert.equal(manifest.short_name, "JARVIS");
   assert.equal(manifest.icons[0].src, "icons/jarvis-icon.svg");
   assert.equal(workerResponse.status, 200);
-  assert.match(worker, /jarvis-static-v8/);
+  assert.match(worker, /jarvis-static-v32/);
   assert.ok(worker.includes("url.pathname.startsWith"));
 });
 
@@ -92,7 +92,7 @@ test("Mastra status exposes registered deterministic tools", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(data.success, true);
-  assert.equal(data.framework, "Mastra");
+  assert.equal(data.framework, "JARVIS");
   assert.ok(data.tools.includes("get-current-time"));
 });
 
@@ -106,7 +106,7 @@ test("Mastra time intent executes the current-time tool without a model API", as
 
   assert.equal(response.status, 200);
   assert.equal(data.success, true);
-  assert.equal(data.handledBy, "Mastra get-current-time tool");
+  assert.equal(data.handledBy, "JARVIS current-time tool");
   assert.match(data.result.iso, /^\d{4}-\d{2}-\d{2}T/);
   assert.equal(data.result.timeZone, "UTC");
 });
@@ -142,7 +142,7 @@ test("Mastra workflow validates and dispatches a time command", async () => {
   assert.equal(response.status, 200);
   assert.equal(data.success, true);
   assert.equal(data.intent, "time");
-  assert.equal(data.handledBy, "Mastra workflow → get-current-time");
+  assert.equal(data.handledBy, "JARVIS workflow → get-current-time");
   assert.match(data.result.iso, /^\d{4}-\d{2}-\d{2}T/);
   assert.equal(data.result.timeZone, "UTC");
 });

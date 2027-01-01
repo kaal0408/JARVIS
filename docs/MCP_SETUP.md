@@ -1,6 +1,6 @@
 # JARVIS MCP server setup
 
-JARVIS includes its own Mastra MCP server, hosted on the same Render service. It exposes the deterministic JARVIS tools and command workflow over the official Streamable HTTP transport. No separate MCP hosting account or paid model API is required.
+JARVIS includes its own MCP server, hosted on the same Render service. It exposes the deterministic JARVIS tools and command workflow over the official Streamable HTTP transport. No separate MCP hosting account or paid model API is required.
 
 ## Enable it on Render
 

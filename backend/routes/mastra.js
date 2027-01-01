@@ -47,7 +47,7 @@ router.get("/status", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.json({
     success: true,
-    framework: "Mastra",
+    framework: "JARVIS",
     initialized: Boolean(mastra),
     model: "browser-local",
     paidApiRequired: false,
@@ -79,7 +79,7 @@ router.post("/bridge", async (req, res) => {
         success: true,
         intent: command.intent,
         payload: command.payload,
-        handledBy: "Mastra get-current-time tool",
+        handledBy: "JARVIS current-time tool",
         result: time
       });
     }
@@ -87,8 +87,8 @@ router.post("/bridge", async (req, res) => {
     const result = await jarvisIntentTool.execute(command);
     return res.json({ success: true, ...result });
   } catch (error) {
-    console.error("Mastra bridge error:", error);
-    return res.status(500).json({ success: false, error: "Mastra bridge failed." });
+    console.error("JARVIS bridge error:", error);
+    return res.status(500).json({ success: false, error: "JARVIS bridge failed." });
   }
 });
 
@@ -103,14 +103,14 @@ router.post("/workflow", async (req, res) => {
     const result = await run.start({ inputData: command });
 
     if (result.status !== "success") {
-      console.error("Mastra workflow did not complete:", result.status);
-      return res.status(500).json({ success: false, error: "Mastra workflow did not complete." });
+      console.error("JARVIS workflow did not complete:", result.status);
+      return res.status(500).json({ success: false, error: "JARVIS workflow did not complete." });
     }
 
     return res.json({ success: true, ...result.result });
   } catch (error) {
-    console.error("Mastra workflow error:", error);
-    return res.status(500).json({ success: false, error: "Mastra workflow failed." });
+    console.error("JARVIS workflow error:", error);
+    return res.status(500).json({ success: false, error: "JARVIS workflow failed." });
   }
 });
 
@@ -121,7 +121,7 @@ router.get("/mcp/tools", authorizeMcp, async (req, res) => {
     return res.json({ success: true, server: "external", tools });
   } catch (error) {
     const status = error.code === "MCP_NOT_CONFIGURED" ? 503 : 502;
-    console.error("Mastra MCP discovery error:", error.message);
+    console.error("JARVIS MCP discovery error:", error.message);
     return res.status(status).json({
       success: false,
       error: status === 503 ? error.message : "Could not discover tools from the MCP server."
@@ -152,7 +152,7 @@ router.post("/mcp/execute", authorizeMcp, async (req, res) => {
   } catch (error) {
     const status = error.code === "MCP_NOT_CONFIGURED" ? 503
       : error.code === "MCP_TOOL_NOT_FOUND" ? 404 : 502;
-    console.error("Mastra MCP execution error:", error.message);
+    console.error("JARVIS MCP execution error:", error.message);
     return res.status(status).json({
       success: false,
       error: status === 503 || status === 404 ? error.message : "MCP tool execution failed."

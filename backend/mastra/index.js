@@ -70,7 +70,7 @@ const executeCommandStep = createStep({
       return {
         intent: inputData.intent,
         payload: inputData.payload,
-        handledBy: "Mastra workflow → get-current-time",
+        handledBy: "JARVIS workflow → get-current-time",
         result
       };
     }
@@ -78,7 +78,7 @@ const executeCommandStep = createStep({
     const result = await jarvisIntentTool.execute(inputData);
     return {
       ...result,
-      handledBy: "Mastra workflow → route-jarvis-intent",
+      handledBy: "JARVIS workflow → route-jarvis-intent",
       result
     };
   }
