@@ -83,7 +83,7 @@ test("PWA manifest and service worker are served", async () => {
   assert.equal(manifest.icons[0].src, "icons/jarvis-icon.svg");
   assert.equal(workerResponse.status, 200);
   assert.match(worker, /jarvis-static-v8/);
-  assert.match(worker, /url\\.pathname\\.startsWith/);
+  assert.ok(worker.includes("url.pathname.startsWith"));
 });
 
 test("Mastra status exposes registered deterministic tools", async () => {
