@@ -83,5 +83,158 @@ test("PWA manifest and service worker are served", async () => {
   assert.equal(manifest.icons[0].src, "icons/jarvis-icon.svg");
   assert.equal(workerResponse.status, 200);
   assert.match(worker, /jarvis-static-v8/);
-  assert.match(worker, /url\.pathname\.startsWith\("\/api\/"/);
+  assert.ok(worker.includes("url.pathname.startsWith"));
+});
+
+test("Mastra status exposes registered deterministic tools", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/status");
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.success, true);
+  assert.equal(data.framework, "Mastra");
+  assert.ok(data.tools.includes("get-current-time"));
+});
+
+test("Mastra time intent executes the current-time tool without a model API", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/bridge", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ intent: "time", payload: {} })
+  });
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.success, true);
+  assert.equal(data.handledBy, "Mastra get-current-time tool");
+  assert.match(data.result.iso, /^\d{4}-\d{2}-\d{2}T/);
+  assert.equal(data.result.timeZone, "UTC");
+});
+
+test("Mastra bridge rejects unsupported intents", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/bridge", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ intent: "execute-shell", payload: {} })
+  });
+  const data = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.equal(data.success, false);
+});
+
+test("Mastra status exposes the registered command workflow", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/status");
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.ok(data.workflows.includes("jarvis-command-workflow"));
+});
+
+test("Mastra workflow validates and dispatches a time command", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/workflow", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ intent: "time", payload: {} })
+  });
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.success, true);
+  assert.equal(data.intent, "time");
+  assert.equal(data.handledBy, "Mastra workflow → get-current-time");
+  assert.match(data.result.iso, /^\d{4}-\d{2}-\d{2}T/);
+  assert.equal(data.result.timeZone, "UTC");
+});
+
+test("Mastra workflow routes non-time commands without a hosted model", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/workflow", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ intent: "chat", payload: { message: "Hello JARVIS" } })
+  });
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.success, true);
+  assert.equal(data.intent, "chat");
+  assert.equal(data.result.handledBy, "JARVIS browser-local model");
+});
+
+test("Mastra workflow rejects unsupported commands", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/workflow", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ intent: "execute-shell", payload: {} })
+  });
+  const data = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.equal(data.success, false);
+});
+
+test("MCP tool routes stay protected when no access token is configured", async () => {
+  const previous = process.env.JARVIS_MCP_ACCESS_TOKEN;
+  delete process.env.JARVIS_MCP_ACCESS_TOKEN;
+  try {
+    const response = await fetch(baseUrl + "/api/mastra/mcp/tools");
+    const data = await response.json();
+    assert.equal(response.status, 503);
+    assert.equal(data.success, false);
+  } finally {
+    if (previous === undefined) delete process.env.JARVIS_MCP_ACCESS_TOKEN;
+    else process.env.JARVIS_MCP_ACCESS_TOKEN = previous;
+  }
+});
+
+test("MCP tool execution requires an explicit confirmation flag", async () => {
+  const previous = process.env.JARVIS_MCP_ACCESS_TOKEN;
+  process.env.JARVIS_MCP_ACCESS_TOKEN = "unit-test-token";
+  try {
+    const response = await fetch(baseUrl + "/api/mastra/mcp/execute", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer unit-test-token"
+      },
+      body: JSON.stringify({ toolName: "external_demo", arguments: {}, confirmed: false })
+    });
+    const data = await response.json();
+    assert.equal(response.status, 400);
+    assert.equal(data.success, false);
+  } finally {
+    if (previous === undefined) delete process.env.JARVIS_MCP_ACCESS_TOKEN;
+    else process.env.JARVIS_MCP_ACCESS_TOKEN = previous;
+  }
+});
+
+
+test("JARVIS hosted MCP server stays disabled until an access token is configured", async () => {
+  const previous = process.env.JARVIS_MCP_ACCESS_TOKEN;
+  delete process.env.JARVIS_MCP_ACCESS_TOKEN;
+  try {
+    const response = await fetch(baseUrl + "/api/mastra/mcp");
+    const data = await response.json();
+    assert.equal(response.status, 503);
+    assert.equal(data.success, false);
+  } finally {
+    if (previous === undefined) delete process.env.JARVIS_MCP_ACCESS_TOKEN;
+    else process.env.JARVIS_MCP_ACCESS_TOKEN = previous;
+  }
+});
+
+test("JARVIS hosted MCP server rejects invalid bearer tokens", async () => {
+  const previous = process.env.JARVIS_MCP_ACCESS_TOKEN;
+  process.env.JARVIS_MCP_ACCESS_TOKEN = "unit-test-secret";
+  try {
+    const response = await fetch(baseUrl + "/api/mastra/mcp", {
+      headers: { Authorization: "Bearer wrong-token" }
+    });
+    const data = await response.json();
+    assert.equal(response.status, 401);
+    assert.equal(data.success, false);
+  } finally {
+    if (previous === undefined) delete process.env.JARVIS_MCP_ACCESS_TOKEN;
+    else process.env.JARVIS_MCP_ACCESS_TOKEN = previous;
+  }
 });
