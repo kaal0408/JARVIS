@@ -1276,17 +1276,20 @@ async function waitForLocalAIStartup() {
   if (!ai) return false;
   const startup = ai.initialize();
   const startedAt = Date.now();
-  const maxStartupMs = 20 * 60 * 1000;
-  const maxIdleMs = 3 * 60 * 1000;
+  // Mobile browsers can spend several minutes initializing the WASM runtime
+  // after the model files report "done". Do not mistake that finalization
+  // phase for a stalled download.
+  const maxStartupMs = 30 * 60 * 1000;
+  const maxIdleMs = 10 * 60 * 1000;
 
   while (true) {
     if (ai.isReady?.()) return true;
     if (Date.now() - startedAt > maxStartupMs) {
-      throw new Error("Local AI startup exceeded the 20-minute safety limit. Check your connection and try again.");
+      throw new Error("Local AI startup exceeded the 30-minute safety limit. Check your connection and try again.");
     }
     const lastProgressAt = ai.getLastProgressAt?.() || startedAt;
     if (Date.now() - lastProgressAt > maxIdleMs) {
-      throw new Error("Local AI has made no progress for 3 minutes. Check your connection and Local AI status, then retry.");
+      throw new Error("Local AI has made no progress for 10 minutes. Check your connection and Local AI status, then retry.");
     }
     const completed = await Promise.race([
       startup.then(value => ({ done: true, value })),
@@ -1305,7 +1308,14 @@ async function waitForLocalAIStartup() {
       if (status) status.textContent = "JARVIS is finishing the first Local AI setup. Please wait...";
       await waitForLocalAIStartup();
     } catch (error) {
-      console.warn("Local AI startup failed:", error);
+      console.warn("Local AI startup is still unavailable:", error);
+      const status = $("localAIStatus");
+      if (status) status.textContent = "Local AI is taking longer than expected. Keep this page open and use Try Local AI Again if it does not finish. Built-in commands remain available.";
+      const retryButton = $("enableLocalAIButton");
+      if (retryButton && !window.JARVIS_AI?.isReady?.()) {
+        retryButton.disabled = false;
+        retryButton.textContent = "Try Local AI Again";
+      }
     }
   }
   if (window.JARVIS_AI?.isReady?.()) {
