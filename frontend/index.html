@@ -167,6 +167,22 @@
         <h3>Upcoming reminders</h3>
         <div id="dashboardReminders" class="item-list"></div>
       </div>
+      <section class="content-card mastra-monitor-card" aria-labelledby="mastraMonitorTitle">
+        <div class="mastra-monitor-heading">
+          <div><h3 id="mastraMonitorTitle">JARVIS AI Operations</h3><p class="muted">Private workflow health and performance · latest 100 runs retained in server memory</p></div>
+          <button id="refreshMastraMetrics" class="secondary-btn" type="button">Refresh</button>
+        </div>
+        <p id="mastraMetricsStatus" class="mastra-metrics-status" role="status" aria-live="polite">Loading operational metrics…</p>
+        <div class="stats-grid mastra-stats-grid">
+          <div class="stat-card"><span>Total runs</span><strong id="mastraRunCount">—</strong><small>Recorded operations</small></div>
+          <div class="stat-card"><span>Successful</span><strong id="mastraSuccessCount">—</strong><small>Completed operations</small></div>
+          <div class="stat-card"><span>Failed</span><strong id="mastraFailedCount">—</strong><small>Execution errors</small></div>
+          <div class="stat-card"><span>Avg. duration</span><strong id="mastraAverageDuration">—</strong><small>Milliseconds per run</small></div>
+        </div>
+        <div class="mastra-recent-heading"><h3>Recent AI activity</h3><span id="mastraRecentCount" class="muted">0 runs</span></div>
+        <div id="mastraRecentRuns" class="mastra-runs-list"><p class="muted">No activity loaded yet.</p></div>
+        <p class="mastra-privacy-note">Privacy: this dashboard displays only operation type, allowed intent, outcome, duration and timestamp. It does not display prompts, messages, payloads or credentials.</p>
+      </section>
     </section>
 
     <section id="tasksSection" class="page">
