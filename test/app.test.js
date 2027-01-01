@@ -49,6 +49,22 @@ test("weather endpoint rejects a missing city", async () => {
   assert.equal(data.success, false);
 });
 
+test("persistent memory requires a private per-browser key", async () => {
+  const response = await fetch(baseUrl + "/api/memory");
+  const data = await response.json();
+  assert.equal(response.status, 401);
+  assert.equal(data.success, false);
+});
+
+test("persistent memory reports missing database configuration", async () => {
+  const response = await fetch(baseUrl + "/api/memory", {
+    headers: {"x-jarvis-memory-key": "A".repeat(43)}
+  });
+  const data = await response.json();
+  assert.equal(response.status, 503);
+  assert.match(data.error, /DATABASE_URL/);
+});
+
 test("unknown API routes return JSON 404", async () => {
   const response = await fetch(baseUrl + "/api/not-a-route");
   const data = await response.json();
