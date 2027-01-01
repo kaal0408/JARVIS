@@ -25,7 +25,8 @@ const DEFAULT_SETTINGS = {
   language: "en",
   continuousVoice: false,
   live2dModelUrl: "",
-  live2dCoreUrl: ""
+  live2dCoreUrl: "",
+  live2dEnabled: false
 };
 
 let data = {
@@ -1476,6 +1477,7 @@ function saveSettings() {
   data.settings.continuousVoice = $("continuousVoice")?.checked || false;
   data.settings.live2dModelUrl = $("live2dModelUrl")?.value.trim() || "";
   data.settings.live2dCoreUrl = $("live2dCoreUrl")?.value.trim() || "";
+  data.settings.live2dEnabled = $("live2dModeToggle")?.checked || false;
   data.theme = $("darkTheme")?.checked ? "dark" : "light";
 
   saveStore(STORE.settings, data.settings);
@@ -1614,6 +1616,9 @@ function refreshAll() {
   }
   if ($("live2dCoreUrl")) {
     $("live2dCoreUrl").value = data.settings.live2dCoreUrl || "";
+  }
+  if ($("live2dModeToggle")) {
+    $("live2dModeToggle").checked = Boolean(data.settings.live2dEnabled);
   }
   if ($("language")) {
     $("language").value = data.settings.language;
