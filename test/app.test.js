@@ -85,3 +85,40 @@ test("PWA manifest and service worker are served", async () => {
   assert.match(worker, /jarvis-static-v8/);
   assert.match(worker, /url\.pathname\.startsWith\("\/api\/"/);
 });
+
+test("Mastra status exposes registered deterministic tools", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/status");
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.success, true);
+  assert.equal(data.framework, "Mastra");
+  assert.ok(data.tools.includes("get-current-time"));
+});
+
+test("Mastra time intent executes the current-time tool without a model API", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/bridge", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ intent: "time", payload: {} })
+  });
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.success, true);
+  assert.equal(data.handledBy, "Mastra get-current-time tool");
+  assert.match(data.result.iso, /^\\d{4}-\\d{2}-\\d{2}T/);
+  assert.equal(data.result.timeZone, "UTC");
+});
+
+test("Mastra bridge rejects unsupported intents", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/bridge", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ intent: "execute-shell", payload: {} })
+  });
+  const data = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.equal(data.success, false);
+});
