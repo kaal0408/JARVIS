@@ -1355,6 +1355,7 @@ async function sendCommand() {
       )
     );
   } finally {
+    voiceReplyPending = false;
     responseLanguage = null;
     sending = false;
     if (button) {
