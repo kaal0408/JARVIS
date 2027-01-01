@@ -1285,11 +1285,11 @@ async function waitForLocalAIStartup() {
   while (true) {
     if (ai.isReady?.()) return true;
     if (Date.now() - startedAt > maxStartupMs) {
-      throw new Error("Local AI startup exceeded the 20-minute safety limit. Check your connection and try again.");
+      throw new Error("Local AI startup exceeded the 30-minute safety limit. Check your connection and try again.");
     }
     const lastProgressAt = ai.getLastProgressAt?.() || startedAt;
     if (Date.now() - lastProgressAt > maxIdleMs) {
-      throw new Error("Local AI has made no progress for 3 minutes. Check your connection and Local AI status, then retry.");
+      throw new Error("Local AI has made no progress for 10 minutes. Check your connection and Local AI status, then retry.");
     }
     const completed = await Promise.race([
       startup.then(value => ({ done: true, value })),
