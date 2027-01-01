@@ -1276,8 +1276,11 @@ async function waitForLocalAIStartup() {
   if (!ai) return false;
   const startup = ai.initialize();
   const startedAt = Date.now();
-  const maxStartupMs = 20 * 60 * 1000;
-  const maxIdleMs = 3 * 60 * 1000;
+  // Mobile browsers can spend several minutes initializing the WASM runtime
+  // after the model files report "done". Do not mistake that finalization
+  // phase for a stalled download.
+  const maxStartupMs = 30 * 60 * 1000;
+  const maxIdleMs = 10 * 60 * 1000;
 
   while (true) {
     if (ai.isReady?.()) return true;
@@ -1305,7 +1308,14 @@ async function waitForLocalAIStartup() {
       if (status) status.textContent = "JARVIS is finishing the first Local AI setup. Please wait...";
       await waitForLocalAIStartup();
     } catch (error) {
-      console.warn("Local AI startup failed:", error);
+      console.warn("Local AI startup is still unavailable:", error);
+      const status = $("localAIStatus");
+      if (status) status.textContent = "Local AI is taking longer than expected. Keep this page open and use Try Local AI Again if it does not finish. Built-in commands remain available.";
+      const retryButton = $("enableLocalAIButton");
+      if (retryButton && !window.JARVIS_AI?.isReady?.()) {
+        retryButton.disabled = false;
+        retryButton.textContent = "Try Local AI Again";
+      }
     }
   }
   if (window.JARVIS_AI?.isReady?.()) {
