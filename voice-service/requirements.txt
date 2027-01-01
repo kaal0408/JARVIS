@@ -1,3 +1,3 @@
 fastapi>=0.115,<1
 uvicorn[standard]>=0.30,<1
-pipecat-ai[webrtc,whisper]>=1.18,<2
+pipecat-ai[webrtc,whisper,silero]>=1.18,<2
