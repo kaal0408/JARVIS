@@ -307,3 +307,6 @@ body.dark .message-bubble { background: #252a39; }
   .live2d-stage { height: 280px; }
   .live2d-heading, .live2d-footer { padding: 11px 13px; }
 }
+
+
+.live2d-panel[hidden] { display: none !important; }

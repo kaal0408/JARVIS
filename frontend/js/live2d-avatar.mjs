@@ -151,10 +151,34 @@ async function loadAvatar() {
   }
 }
 
+function applyAvatarMode(enabled) {
+  const panel = document.querySelector(".live2d-panel");
+  if (panel) panel.hidden = !enabled;
+  if (!enabled) {
+    destroyViewer();
+    setStatus("Avatar Mode is off.");
+  } else {
+    const settings = readSettings();
+    setStatus(settings.live2dModelUrl && settings.live2dCoreUrl
+      ? "Avatar Mode is on. Tap Load Avatar to start the character."
+      : "Avatar Mode is on. Add the model and Cubism Core URLs below to load the animated character.");
+  }
+}
+
 function init() {
   const settings = readSettings();
   if ($("live2dModelUrl")) $("live2dModelUrl").value = settings.live2dModelUrl || "";
   if ($("live2dCoreUrl")) $("live2dCoreUrl").value = settings.live2dCoreUrl || "";
+  const modeToggle = $("live2dModeToggle");
+  if (modeToggle) {
+    modeToggle.checked = Boolean(settings.live2dEnabled);
+    applyAvatarMode(modeToggle.checked);
+    modeToggle.addEventListener("change", () => {
+      const updated = { ...readSettings(), live2dEnabled: modeToggle.checked };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(updated));
+      applyAvatarMode(modeToggle.checked);
+    });
+  }
   $("loadLive2dButton")?.addEventListener("click", loadAvatar);
   $("unloadLive2dButton")?.addEventListener("click", () => {
     destroyViewer();
@@ -165,8 +189,8 @@ function init() {
     saveSettings();
     setStatus("Live2D settings saved on this device.");
   });
-  if (settings.live2dModelUrl && settings.live2dCoreUrl) {
-    setStatus("Live2D model settings found. Tap Load Avatar to start the character.");
+  if (settings.live2dEnabled && settings.live2dModelUrl && settings.live2dCoreUrl) {
+    setStatus("Avatar Mode is on. Tap Load Avatar to start the character.");
   }
   window.addEventListener("beforeunload", destroyViewer);
 }

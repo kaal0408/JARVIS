@@ -223,7 +223,11 @@
         <small class="muted">No ChatGPT or Gemini API key. Model files are downloaded from the public model registry and run locally in your browser. Performance depends on available GPU memory and browser support.</small>
       </div>
       <div class="content-card" id="live2dSettings">
-        <h3>Live2D character (optional)</h3>
+        <h3>Live2D character mode</h3>
+        <label class="switch-row">
+          <span><strong>Enable Avatar Mode</strong><small>Show the avatar panel on the Assistant page.</small></span>
+          <input type="checkbox" id="live2dModeToggle">
+        </label>
         <p class="muted">Connect a Live2D Cubism 3/4 model. Host the complete model folder on HTTPS with CORS enabled, then enter its model3.json URL and the Cubism Core JavaScript file from your licensed Live2D SDK. JARVIS does not include third-party character assets.</p>
         <label for="live2dModelUrl">Live2D model3.json URL</label>
         <input id="live2dModelUrl" type="url" inputmode="url" placeholder="https://your-site.example/model/model3.json">
