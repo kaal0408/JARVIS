@@ -23,7 +23,9 @@ const STORE = {
 const DEFAULT_SETTINGS = {
   assistantName: "JARVIS",
   language: "en",
-  continuousVoice: false
+  continuousVoice: false,
+  live2dModelUrl: "",
+  live2dCoreUrl: ""
 };
 
 let data = {
@@ -1472,6 +1474,8 @@ function saveSettings() {
 
   data.settings.language = $("defaultLanguage")?.value || "en";
   data.settings.continuousVoice = $("continuousVoice")?.checked || false;
+  data.settings.live2dModelUrl = $("live2dModelUrl")?.value.trim() || "";
+  data.settings.live2dCoreUrl = $("live2dCoreUrl")?.value.trim() || "";
   data.theme = $("darkTheme")?.checked ? "dark" : "light";
 
   saveStore(STORE.settings, data.settings);
@@ -1604,6 +1608,12 @@ function refreshAll() {
   }
   if ($("continuousVoice")) {
     $("continuousVoice").checked = data.settings.continuousVoice;
+  }
+  if ($("live2dModelUrl")) {
+    $("live2dModelUrl").value = data.settings.live2dModelUrl || "";
+  }
+  if ($("live2dCoreUrl")) {
+    $("live2dCoreUrl").value = data.settings.live2dCoreUrl || "";
   }
   if ($("language")) {
     $("language").value = data.settings.language;

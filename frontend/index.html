@@ -62,6 +62,25 @@
         <p class="welcome-subtitle">How can I help you today?</p>
       </div>
 
+      <section class="live2d-panel" aria-label="JARVIS animated avatar">
+        <div class="live2d-heading">
+          <div><strong>JARVIS Live2D Avatar</strong><small>Optional animated assistant character</small></div>
+          <span class="live2d-indicator" aria-hidden="true"></span>
+        </div>
+        <div id="live2dStage" class="live2d-stage">
+          <canvas id="live2dCanvas" aria-label="Live2D character display"></canvas>
+          <div id="live2dPlaceholder" class="live2d-placeholder">
+            <div class="live2d-placeholder-orbit"><span>J</span></div>
+            <strong>Your JARVIS avatar will appear here</strong>
+            <small>Add a licensed Live2D model and Cubism Core URL in Settings, then load it.</small>
+          </div>
+        </div>
+        <div class="live2d-footer">
+          <span id="live2dStatus" role="status" aria-live="polite">Avatar is optional and not configured.</span>
+          <button id="unloadLive2dButton" class="small-btn" type="button">Unload</button>
+        </div>
+      </section>
+
       <div class="quick-grid">
         <button class="quick-card" data-command="time">
           <span>◷</span><strong>Time</strong><small>Current time</small>
@@ -203,6 +222,19 @@
         </div>
         <small class="muted">No ChatGPT or Gemini API key. Model files are downloaded from the public model registry and run locally in your browser. Performance depends on available GPU memory and browser support.</small>
       </div>
+      <div class="content-card" id="live2dSettings">
+        <h3>Live2D character (optional)</h3>
+        <p class="muted">Connect a Live2D Cubism 3/4 model. Host the complete model folder on HTTPS with CORS enabled, then enter its model3.json URL and the Cubism Core JavaScript file from your licensed Live2D SDK. JARVIS does not include third-party character assets.</p>
+        <label for="live2dModelUrl">Live2D model3.json URL</label>
+        <input id="live2dModelUrl" type="url" inputmode="url" placeholder="https://your-site.example/model/model3.json">
+        <label for="live2dCoreUrl">Cubism Core JavaScript URL</label>
+        <input id="live2dCoreUrl" type="url" inputmode="url" placeholder="https://your-site.example/live2dcubismcore.min.js">
+        <div class="button-row">
+          <button class="primary-btn" id="saveLive2dSettingsButton" type="button">Save Avatar Settings</button>
+          <button class="secondary-btn" id="loadLive2dButton" type="button">Load Avatar</button>
+        </div>
+        <p class="muted">Live2D uses WebGL and may be demanding on older phones. If loading fails, check that the model files allow cross-origin requests. Keep this section blank to leave the current JARVIS experience unchanged.</p>
+      </div>
       <div class="content-card">
         <h3>Backup and restore</h3>
         <div class="button-row">
@@ -220,7 +252,8 @@
   </main>
 </div>
 
-<script src="js/jarvis.js?v=20"></script>
+<script src="js/jarvis.js?v=21"></script>
+<script type="module" src="js/live2d-avatar.mjs?v=1"></script>
 
 <script type="module" src="js/ai-engine.js?v=9"></script>
 </body>
