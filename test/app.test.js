@@ -122,3 +122,53 @@ test("Mastra bridge rejects unsupported intents", async () => {
   assert.equal(response.status, 400);
   assert.equal(data.success, false);
 });
+
+test("Mastra status exposes the registered command workflow", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/status");
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.ok(data.workflows.includes("jarvis-command-workflow"));
+});
+
+test("Mastra workflow validates and dispatches a time command", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/workflow", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ intent: "time", payload: {} })
+  });
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.success, true);
+  assert.equal(data.intent, "time");
+  assert.equal(data.handledBy, "Mastra workflow → get-current-time");
+  assert.match(data.result.iso, /^\\d{4}-\\d{2}-\\d{2}T/);
+  assert.equal(data.result.timeZone, "UTC");
+});
+
+test("Mastra workflow routes non-time commands without a hosted model", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/workflow", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ intent: "chat", payload: { message: "Hello JARVIS" } })
+  });
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.success, true);
+  assert.equal(data.intent, "chat");
+  assert.equal(data.result.handledBy, "JARVIS browser-local model");
+});
+
+test("Mastra workflow rejects unsupported commands", async () => {
+  const response = await fetch(baseUrl + "/api/mastra/workflow", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ intent: "execute-shell", payload: {} })
+  });
+  const data = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.equal(data.success, false);
+});
