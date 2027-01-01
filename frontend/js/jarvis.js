@@ -10,6 +10,8 @@
 
 const $ = id => document.getElementById(id);
 
+const MEMORY_KEY_STORE = "jarvis_memory_access_key";
+
 const STORE = {
   chats: "jarvis7_chats",
   tasks: "jarvis7_tasks",
@@ -70,6 +72,61 @@ function saveStore(key, value) {
 
 function persist(key) {
   return saveStore(STORE[key], data[key]);
+}
+
+
+function getMemoryAccessKey() {
+  let key = localStorage.getItem(MEMORY_KEY_STORE);
+  if (!key) {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    key = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(""))
+      .replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    localStorage.setItem(MEMORY_KEY_STORE, key);
+  }
+  return key;
+}
+
+async function syncPersistentMemories() {
+  try {
+    const headers = {"x-jarvis-memory-key": getMemoryAccessKey()};
+    const response = await fetch("/api/memory", {headers});
+    if (!response.ok) throw new Error("Memory API returned " + response.status);
+    const remote = await response.json();
+    const merged = new Map((remote.memories || []).map(item => [item.id, item]));
+    data.memories.forEach(item => { if (!merged.has(item.id)) merged.set(item.id, item); });
+    data.memories = [...merged.values()].sort((a,b) => b.created-a.created).slice(0,200);
+    persist("memories");
+    renderMemories();
+    for (const item of data.memories) {
+      const saved = await fetch("/api/memory", {
+        method:"POST",
+        headers:{...headers,"Content-Type":"application/json"},
+        body:JSON.stringify(item)
+      });
+      if (!saved.ok) throw new Error("Could not upload a saved memory.");
+    }
+    console.info("JARVIS persistent memory sync complete.");
+  } catch (error) {
+    console.warn("JARVIS persistent memory unavailable; local memories remain safe:", error.message);
+  }
+}
+
+function savePersistentMemory(item) {
+  const key = getMemoryAccessKey();
+  return fetch("/api/memory", {
+    method:"POST",
+    headers:{"Content-Type":"application/json","x-jarvis-memory-key":key},
+    body:JSON.stringify(item)
+  }).catch(error => console.warn("JARVIS memory sync deferred:", error.message));
+}
+
+function deletePersistentMemory(id) {
+  const key = getMemoryAccessKey();
+  return fetch("/api/memory/" + encodeURIComponent(id), {
+    method:"DELETE",
+    headers:{"x-jarvis-memory-key":key}
+  }).catch(error => console.warn("JARVIS memory delete deferred:", error.message));
 }
 
 function loadData() {
@@ -478,6 +535,7 @@ function addMemory(text) {
   });
   persist("memories");
   renderMemories();
+  void savePersistentMemory(data.memories[0]);
 }
 
 function renderTasks() {
@@ -1566,7 +1624,9 @@ async function importData(file) {
 function clearAllData() {
   if (!confirm("Delete all JARVIS data from this browser?")) return;
 
+  void fetch("/api/memory", {method:"DELETE",headers:{"x-jarvis-memory-key":getMemoryAccessKey()}}).catch(() => {});
   Object.values(STORE).forEach(key => localStorage.removeItem(key));
+  localStorage.removeItem(MEMORY_KEY_STORE);
 
   data = {
     chats: [],
@@ -1792,6 +1852,7 @@ function setupEvents() {
     data.memories = data.memories.filter(item => item.id !== id);
     persist("memories");
     renderMemories();
+    void deletePersistentMemory(id);
   });
 
   $("saveSettingsButton")?.addEventListener("click", saveSettings);
@@ -1867,6 +1928,7 @@ function initialize() {
     setupEvents();
     setupRecognition();
     setupPWA();
+    void syncPersistentMemories();
 
     updateDashboard();
     setInterval(updateDashboard, 30000);
