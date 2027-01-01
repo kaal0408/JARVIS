@@ -326,3 +326,37 @@ body.dark .anime-caption span { color:#c0bad6; }
 @keyframes anime-blink { 0%,45%,48%,72%,75%,100% { transform:scaleY(1); } 46.5%,73.5% { transform:scaleY(.08); } }
 @keyframes anime-halo-pulse { 0%,100% { opacity:.65; transform:translateX(-50%) scale(.96); } 50% { opacity:1; transform:translateX(-50%) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .anime-character,.anime-eye,.anime-halo { animation:none !important; } }
+
+
+/* JARVIS AI operations dashboard */
+.mastra-monitor-card { margin-top: 18px; }
+.mastra-monitor-heading, .mastra-recent-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.mastra-monitor-heading h3, .mastra-recent-heading h3 { margin:0 0 6px; }
+.mastra-monitor-heading p { margin:0; font-size:11px; line-height:1.5; }
+.mastra-monitor-heading .secondary-btn { flex-shrink:0; }
+.mastra-metrics-status { color:var(--muted); font-size:11px; margin:16px 0 12px; }
+.mastra-stats-grid { grid-template-columns:repeat(4,minmax(0,1fr)); margin-bottom:22px; }
+.mastra-stats-grid .stat-card { box-shadow:none; background:var(--surface-2); }
+.mastra-stats-grid .stat-card strong { font-size:23px; overflow-wrap:anywhere; }
+.mastra-recent-heading { align-items:center; margin-bottom:10px; }
+.mastra-recent-heading h3 { margin:0; }
+.mastra-recent-heading span { font-size:10px; }
+.mastra-runs-list { display:grid; gap:7px; }
+.mastra-run-row { display:flex; align-items:center; gap:12px; padding:11px 12px; border:1px solid var(--border); border-radius:9px; }
+.mastra-run-main { min-width:0; flex:1; }
+.mastra-run-main strong,.mastra-run-main small { display:block; overflow-wrap:anywhere; }
+.mastra-run-main strong { font-size:12px; text-transform:capitalize; }
+.mastra-run-main small { margin-top:4px; color:var(--muted); font-size:10px; }
+.mastra-run-duration { color:var(--muted); font-size:10px; white-space:nowrap; }
+.mastra-run-status { padding:4px 7px; border-radius:999px; font-size:9px; font-weight:700; text-transform:uppercase; }
+.mastra-run-status.status-success { color:#16794b; background:#e6f7ee; }
+.mastra-run-status.status-error { color:#b42332; background:#fdebed; }
+.mastra-run-status.status-rejected { color:#946200; background:#fff5d6; }
+.mastra-privacy-note { margin:16px 0 0; color:var(--muted); font-size:10px; line-height:1.6; }
+#refreshMastraMetrics:disabled { opacity:.6; cursor:wait; }
+@media (max-width:620px) {
+  .mastra-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .mastra-monitor-heading { align-items:flex-start; }
+  .mastra-run-row { gap:7px; padding:9px; }
+  .mastra-run-duration { display:none; }
+}
