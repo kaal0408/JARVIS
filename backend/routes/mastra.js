@@ -24,7 +24,7 @@ function validateCommand(req, res) {
 
 function authorizeMcp(req, res, next) {
   const expected = process.env.JARVIS_MCP_ACCESS_TOKEN || "";
-  const supplied = (req.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const supplied = (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
 
   if (!expected) {
     return res.status(503).json({
