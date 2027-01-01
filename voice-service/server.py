@@ -6,7 +6,7 @@ browser-local model remains responsible for responses, tools and memory.
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import BackgroundTasks, FastAPI
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pipecat.audio.vad.silero import SileroVADAnalyzer
@@ -26,7 +26,7 @@ from pipecat.workers.runner import WorkerRunner
 
 ALLOWED_ORIGINS = [
     item.strip()
-    for item in os.getenv("JARVIS_ALLOWED_ORIGINS", "").split(",")
+    for item in os.getenv("JARVIS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
     if item.strip()
 ]
 MODEL = os.getenv("JARVIS_WHISPER_MODEL", "base")
@@ -41,14 +41,19 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="JARVIS Voice Service", version="1.0.0", lifespan=lifespan)
 
-if ALLOWED_ORIGINS:
-    app.add_middleware(
+app.add_middleware(
         CORSMiddleware,
         allow_origins=ALLOWED_ORIGINS,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PATCH"],
         allow_headers=["Content-Type"],
     )
+
+
+def verify_origin(request: Request):
+    origin = request.headers.get("origin", "")
+    if origin not in ALLOWED_ORIGINS:
+        raise HTTPException(status_code=403, detail="Origin is not allowed.")
 
 
 @app.get("/health")
@@ -99,7 +104,10 @@ async def run_voice_session(connection: SmallWebRTCConnection):
 async def offer(
     request: SmallWebRTCRequest,
     background_tasks: BackgroundTasks,
+    http_request: Request,
 ):
+    verify_origin(http_request)
+
     async def start_session(connection: SmallWebRTCConnection):
         background_tasks.add_task(run_voice_session, connection)
 
@@ -110,7 +118,11 @@ async def offer(
 
 
 @app.patch("/api/offer")
-async def add_ice_candidate(request: SmallWebRTCPatchRequest):
+async def add_ice_candidate(
+    request: SmallWebRTCPatchRequest,
+    http_request: Request,
+):
+    verify_origin(http_request)
     await handler.handle_patch_request(request)
     return {"success": True}
 
