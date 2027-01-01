@@ -1279,6 +1279,37 @@ function isHTMLCalendarRequest(value) {
 
 /* SEND MESSAGE - WAITS FOR LIVE WEATHER/NEWS */
 
+async function notifyMastraBridge(userMessage, assistantReply) {
+  const lower = String(userMessage || "").toLowerCase();
+  let intent = "chat";
+  if (/weather|मौसम/.test(lower)) intent = "weather";
+  else if (/search|latest|news|खोज|समाचार/.test(lower)) intent = "search";
+  else if (/time|समय/.test(lower)) intent = "time";
+  else if (/note|याद रख|नोट/.test(lower)) intent = "note";
+  else if (/remind|reminder|याद दिला/.test(lower)) intent = "reminder";
+  else if (/code|html|javascript|python|कोड/.test(lower)) intent = "code";
+
+  try {
+    const response = await fetch("/api/mastra/bridge", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        intent,
+        payload: {
+          userMessage: String(userMessage).slice(0, 4000),
+          assistantReply: String(assistantReply).slice(0, 4000)
+        }
+      })
+    });
+    if (!response.ok) throw new Error("Mastra bridge returned " + response.status);
+    return await response.json();
+  } catch (error) {
+    // Mastra is an optional orchestration layer; never break normal chat if unavailable.
+    console.warn("Mastra bridge unavailable; continuing with browser-local AI:", error.message);
+    return null;
+  }
+}
+
 async function sendCommand() {
   const input = $("command");
   if (!input || sending) return;
@@ -1305,6 +1336,7 @@ async function sendCommand() {
       ? buildHTMLCalendarReply()
       : await localAnswer(text);
     addMessage("assistant", reply);
+    await notifyMastraBridge(text, reply);
   } catch (error) {
     console.error("JARVIS command error:", error);
 

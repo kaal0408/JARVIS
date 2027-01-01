@@ -6,6 +6,7 @@ const path = require("path");
 const searchRoutes = require("./routes/search");
 const toolsRoutes = require("./routes/tools");
 const liveRoutes = require("./routes/live");
+const mastraRoutes = require("./routes/mastra");
 
 function createApp() {
   const app = express();
@@ -25,6 +26,7 @@ function createApp() {
   app.use("/api", searchRoutes);
   app.use("/api/tools", toolsRoutes);
   app.use("/api/live", liveRoutes);
+  app.use("/api/mastra", mastraRoutes);
 
   const health = (req, res) => {
     res.setHeader("Cache-Control", "no-store");
