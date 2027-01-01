@@ -7,6 +7,8 @@ const searchRoutes = require("./routes/search");
 const toolsRoutes = require("./routes/tools");
 const liveRoutes = require("./routes/live");
 const mastraRoutes = require("./routes/mastra");
+const { mcpServer } = require("./mastra");
+const crypto = require("node:crypto");
 
 function createApp() {
   const app = express();
@@ -18,6 +20,45 @@ function createApp() {
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     res.setHeader("Permissions-Policy", "camera=(), geolocation=()");
     next();
+  });
+
+  // Mount the MCP transport before body parsers so Streamable HTTP can read
+  // the original request stream. The endpoint stays closed until a secret is set.
+  app.all("/api/mastra/mcp", async (req, res) => {
+    const expected = process.env.JARVIS_MCP_ACCESS_TOKEN || "";
+    if (!expected) {
+      return res.status(503).json({
+        success: false,
+        error: "MCP server is not enabled. Configure JARVIS_MCP_ACCESS_TOKEN."
+      });
+    }
+
+    const authorization = req.get("authorization") || "";
+    const supplied = authorization.replace(/^Bearer\\s+/i, "");
+    const expectedBuffer = Buffer.from(expected);
+    const suppliedBuffer = Buffer.from(supplied);
+    const valid = expectedBuffer.length === suppliedBuffer.length &&
+      crypto.timingSafeEqual(expectedBuffer, suppliedBuffer);
+
+    if (!valid) {
+      return res.status(401).json({ success: false, error: "Unauthorized MCP request." });
+    }
+
+    try {
+      const forwardedProto = String(req.get("x-forwarded-proto") || "https").split(",")[0].trim();
+      const host = req.get("host");
+      const url = new URL(req.originalUrl, `${forwardedProto}://${host}`);
+      await mcpServer.startHTTP({
+        url,
+        httpPath: "/api/mastra/mcp",
+        req,
+        res,
+        options: { enableDnsRebindingProtection: true, allowedHosts: [new URL(url).hostname] }
+      });
+    } catch (error) {
+      console.error("JARVIS MCP server error:", error);
+      if (!res.headersSent) res.status(500).json({ success: false, error: "MCP request failed." });
+    }
   });
 
   app.use(express.json({ limit: "100kb" }));
