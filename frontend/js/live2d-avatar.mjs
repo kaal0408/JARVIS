@@ -145,13 +145,17 @@ async function loadAvatar() {
   } catch (error) {
     console.error("JARVIS Live2D error:", error);
     destroyViewer();
-    setStatus(error.message || "Could not load the Live2D character. Check the model, runtime and CORS settings.", true);
+    // Always restore the bundled anime fallback when an optional model fails.
+    $("live2dPlaceholder")?.classList.remove("hidden");
+    setStatus("Built-in JARVIS anime avatar is still active. " + (error.message || "The optional Live2D model could not be loaded."), true);
   } finally {
     loading = false;
   }
 }
 
 function applyAvatarMode(enabled) {
+  // Keep the bundled character visible unless a custom model has loaded successfully.
+  if (!model) $("live2dPlaceholder")?.classList.remove("hidden");
   const panel = document.querySelector(".live2d-panel");
   if (panel) panel.hidden = !enabled;
   if (!enabled) {
@@ -167,6 +171,8 @@ function applyAvatarMode(enabled) {
 
 function init() {
   const settings = readSettings();
+  // Defensive reset: the built-in anime character is the permanent default.
+  $("live2dPlaceholder")?.classList.remove("hidden");
   if ($("live2dModelUrl")) $("live2dModelUrl").value = settings.live2dModelUrl || "";
   if ($("live2dCoreUrl")) $("live2dCoreUrl").value = settings.live2dCoreUrl || "";
 
