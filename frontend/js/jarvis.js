@@ -26,7 +26,7 @@ const DEFAULT_SETTINGS = {
   continuousVoice: false,
   live2dModelUrl: "",
   live2dCoreUrl: "",
-  live2dEnabled: false
+  live2dEnabled: true
 };
 
 let data = {
