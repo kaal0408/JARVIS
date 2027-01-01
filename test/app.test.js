@@ -62,7 +62,7 @@ test("home page is served", async () => {
   const html = await response.text();
 
   assert.equal(response.status, 200);
-  assert.match(html, /JARVIS AI 8\\.0/);
+  assert.match(html, /JARVIS AI 8\.0/);
   assert.ok(html.includes('id="live2dStage"'));
   assert.ok(html.includes('id="live2dModelUrl"'));
   assert.ok(html.includes('js/live2d-avatar.mjs'));
