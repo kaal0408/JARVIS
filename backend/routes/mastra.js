@@ -5,6 +5,7 @@ const express = require("express");
 const router = express.Router();
 const { mastra, jarvisIntentTool, getCurrentTimeTool } = require("../mastra");
 const mcpClient = require("../mastra/mcp-client");
+const { recordExecution, getObservabilitySummary } = require("../mastra/observability");
 
 const allowed = new Set(["chat", "weather", "search", "time", "note", "reminder", "code"]);
 
@@ -43,6 +44,15 @@ function authorizeMcp(req, res, next) {
   next();
 }
 
+function recordRequest(operation, intent, startedAt, status) {
+  recordExecution({
+    operation,
+    intent,
+    status,
+    durationMs: Date.now() - startedAt
+  });
+}
+
 router.get("/status", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.json({
@@ -67,14 +77,29 @@ router.get("/status", (req, res) => {
   });
 });
 
+// Privacy-safe operational metrics. Request text, payloads, and credentials are never stored.
+router.get("/observability", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json(getObservabilitySummary());
+});
+
 // Existing stable bridge retained for backward compatibility.
 router.post("/bridge", async (req, res) => {
+  const startedAt = Date.now();
+  let intent = "unknown";
+  let status = "error";
+
   try {
     const command = validateCommand(req, res);
-    if (!command) return;
+    if (!command) {
+      status = "rejected";
+      return;
+    }
+    intent = command.intent;
 
     if (command.intent === "time") {
       const time = await getCurrentTimeTool.execute({});
+      status = "success";
       return res.json({
         success: true,
         intent: command.intent,
@@ -85,18 +110,29 @@ router.post("/bridge", async (req, res) => {
     }
 
     const result = await jarvisIntentTool.execute(command);
+    status = "success";
     return res.json({ success: true, ...result });
   } catch (error) {
     console.error("JARVIS bridge error:", error);
     return res.status(500).json({ success: false, error: "JARVIS bridge failed." });
+  } finally {
+    recordRequest("bridge", intent, startedAt, status);
   }
 });
 
 // Existing deterministic workflow endpoint.
 router.post("/workflow", async (req, res) => {
+  const startedAt = Date.now();
+  let intent = "unknown";
+  let status = "error";
+
   try {
     const command = validateCommand(req, res);
-    if (!command) return;
+    if (!command) {
+      status = "rejected";
+      return;
+    }
+    intent = command.intent;
 
     const workflow = mastra.getWorkflow("jarvisCommandWorkflow");
     const run = await workflow.createRun();
@@ -107,10 +143,13 @@ router.post("/workflow", async (req, res) => {
       return res.status(500).json({ success: false, error: "JARVIS workflow did not complete." });
     }
 
+    status = "success";
     return res.json({ success: true, ...result.result });
   } catch (error) {
     console.error("JARVIS workflow error:", error);
     return res.status(500).json({ success: false, error: "JARVIS workflow failed." });
+  } finally {
+    recordRequest("workflow", intent, startedAt, status);
   }
 });
 

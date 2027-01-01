@@ -29,6 +29,7 @@ The automated tests use Node's built-in test runner and do not require a paid AP
 
 - `GET /api/health` — health check
 - `GET /api/status` — backwards-compatible status endpoint
+- `GET /api/mastra/observability` — privacy-safe in-memory workflow metrics (counts, outcomes and durations; no prompts or payloads)
 - `GET /api/live/weather?city=Jaipur` — current weather and a three-day forecast
 - `GET /api/live/news?q=technology` — recent news headlines
 - `GET /api/search?q=your%20question` — Wikipedia-based search results
