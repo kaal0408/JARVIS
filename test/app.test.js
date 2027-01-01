@@ -249,3 +249,30 @@ test("JARVIS hosted MCP server rejects invalid bearer tokens", async () => {
     else process.env.JARVIS_MCP_ACCESS_TOKEN = previous;
   }
 });
+
+
+test("Mastra observability records outcomes and durations without storing user content", async () => {
+  const privateMessage = "observability-private-payload-must-not-be-recorded";
+  const commandResponse = await fetch(baseUrl + "/api/mastra/workflow", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ intent: "chat", payload: { message: privateMessage } })
+  });
+  assert.equal(commandResponse.status, 200);
+
+  const response = await fetch(baseUrl + "/api/mastra/observability");
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.success, true);
+  assert.equal(data.storage, "process-memory");
+  assert.ok(data.totals.runs >= 1);
+  assert.ok(data.totals.succeeded >= 1);
+  assert.ok(data.recentRuns.some(run =>
+    run.operation === "workflow" && run.intent === "chat" && run.status === "success"
+  ));
+  assert.ok(data.recentRuns.every(run => Number.isFinite(run.durationMs) && run.durationMs >= 0));
+  assert.ok(!JSON.stringify(data).includes(privateMessage));
+  assert.ok(data.recentRuns.every(run => !Object.hasOwn(run, "payload")));
+  assert.match(response.headers.get("cache-control") || "", /no-store/);
+});
