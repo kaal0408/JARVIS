@@ -64,19 +64,52 @@
 
       <section class="live2d-panel" aria-label="JARVIS animated avatar">
         <div class="live2d-heading">
-          <div><strong>JARVIS Live2D Avatar</strong><small>Optional animated assistant character</small></div>
+          <div><strong>JARVIS Anime Avatar</strong><small>Animated assistant · Live2D upgrade optional</small></div>
           <span class="live2d-indicator" aria-hidden="true"></span>
         </div>
         <div id="live2dStage" class="live2d-stage">
           <canvas id="live2dCanvas" aria-label="Live2D character display"></canvas>
-          <div id="live2dPlaceholder" class="live2d-placeholder">
-            <div class="live2d-placeholder-orbit"><span>J</span></div>
-            <strong>Your JARVIS avatar will appear here</strong>
-            <small>Add a licensed Live2D model and Cubism Core URL in Settings, then load it.</small>
+          <div id="live2dPlaceholder" class="live2d-placeholder anime-fallback" aria-label="Animated anime-style JARVIS assistant">
+            <div class="anime-halo"></div>
+            <svg class="anime-character" viewBox="0 0 320 390" role="img" aria-labelledby="animeTitle animeDesc">
+              <title id="animeTitle">JARVIS anime assistant</title>
+              <desc id="animeDesc">Original illustrated anime-style assistant with violet hair and blue eyes.</desc>
+              <defs>
+                <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c8b7ff"/><stop offset=".48" stop-color="#8068df"/><stop offset="1" stop-color="#44358e"/></linearGradient>
+                <linearGradient id="coat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e8e7ff"/><stop offset="1" stop-color="#7770c9"/></linearGradient>
+                <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe5dc"/><stop offset="1" stop-color="#eeb9b4"/></linearGradient>
+                <linearGradient id="eye" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a9edff"/><stop offset="1" stop-color="#3278c9"/></linearGradient>
+                <filter id="glow"><feGaussianBlur stdDeviation="5"/></filter>
+              </defs>
+              <ellipse cx="160" cy="367" rx="104" ry="13" fill="#7864dc" opacity=".18"/>
+              <path d="M56 385 Q58 292 104 275 L160 258 216 275 Q262 292 264 385Z" fill="url(#coat)" stroke="#aaa1f4" stroke-width="3"/>
+              <path d="M125 270 L160 316 195 270 181 385 139 385Z" fill="#f8f6ff"/>
+              <path d="M146 286 L160 316 174 286 167 385 153 385Z" fill="#7464d3"/>
+              <path d="M111 296 Q84 322 83 380 M209 296 Q236 322 237 380" fill="none" stroke="#d9d5ff" stroke-width="7" stroke-linecap="round"/>
+              <path d="M111 110 Q94 41 160 30 Q226 41 209 110 L226 235 Q209 284 160 291 Q111 284 94 235Z" fill="url(#hair)"/>
+              <path d="M109 136 Q91 90 112 66 Q122 20 171 27 Q225 29 226 88 Q239 145 216 208 L206 160 191 119 Q161 146 120 139Z" fill="url(#hair)" stroke="#493b9b" stroke-width="3"/>
+              <path d="M116 126 Q105 181 119 227 Q125 251 143 267 Q108 258 91 225 Q74 190 88 130Z" fill="#6d58c8"/>
+              <path d="M205 119 Q230 171 207 239 Q198 258 178 269 Q215 260 231 222 Q244 180 226 126Z" fill="#5847aa"/>
+              <path d="M120 105 Q124 70 158 62 Q194 58 208 98 Q218 130 205 185 Q197 221 160 236 Q123 221 115 182 Q107 140 120 105Z" fill="url(#skin)" stroke="#d99eaa" stroke-width="2"/>
+              <path d="M112 126 Q110 70 153 56 Q189 47 215 93 Q192 82 179 88 Q148 104 116 145Z" fill="url(#hair)"/>
+              <path d="M154 65 Q142 101 127 117 Q151 109 165 88 Q178 111 202 119 Q189 91 190 71Z" fill="#d9ceff" opacity=".9"/>
+              <path d="M130 147 Q145 136 155 148" fill="none" stroke="#654b87" stroke-width="4" stroke-linecap="round"/>
+              <path d="M166 148 Q180 136 192 147" fill="none" stroke="#654b87" stroke-width="4" stroke-linecap="round"/>
+              <g class="anime-eye left-eye"><path d="M126 163 Q141 148 157 164 Q143 185 126 163Z" fill="#fff"/><ellipse cx="142" cy="164" rx="8" ry="12" fill="url(#eye)"/><ellipse cx="144" cy="161" rx="3" ry="5" fill="#fff"/><path d="M124 161 Q141 145 159 161" fill="none" stroke="#493b80" stroke-width="4" stroke-linecap="round"/></g>
+              <g class="anime-eye right-eye"><path d="M164 164 Q180 148 195 163 Q179 185 164 164Z" fill="#fff"/><ellipse cx="180" cy="164" rx="8" ry="12" fill="url(#eye)"/><ellipse cx="182" cy="161" rx="3" ry="5" fill="#fff"/><path d="M162 161 Q180 145 197 161" fill="none" stroke="#493b80" stroke-width="4" stroke-linecap="round"/></g>
+              <path d="M158 177 Q155 186 161 187" fill="none" stroke="#d18c96" stroke-width="2" stroke-linecap="round"/>
+              <path d="M149 199 Q160 207 172 198" fill="none" stroke="#b85e7c" stroke-width="3" stroke-linecap="round"/>
+              <ellipse cx="126" cy="188" rx="12" ry="6" fill="#ef9ba8" opacity=".38"/><ellipse cx="194" cy="188" rx="12" ry="6" fill="#ef9ba8" opacity=".38"/>
+              <path d="M103 99 Q79 125 90 183 Q66 144 80 91 Q91 48 130 34 Q107 61 103 99Z" fill="#b6a1ff"/>
+              <path d="M214 91 Q240 121 227 184 Q250 148 239 94 Q228 49 190 34 Q214 60 214 91Z" fill="#9b86f0"/>
+              <path d="M111 274 Q160 296 209 274" fill="none" stroke="#5b4da8" stroke-width="4"/>
+              <circle cx="160" cy="334" r="12" fill="#f7eaff" stroke="#7768d7" stroke-width="3"/><path d="M160 327 V341 M153 334 H167" stroke="#7768d7" stroke-width="2"/>
+            </svg>
+            <div class="anime-caption"><strong>JARVIS</strong><span>AI ASSISTANT · ONLINE</span></div>
           </div>
         </div>
         <div class="live2d-footer">
-          <span id="live2dStatus" role="status" aria-live="polite">Avatar is optional and not configured.</span>
+          <span id="live2dStatus" role="status" aria-live="polite">Anime assistant ready.</span>
           <button id="unloadLive2dButton" class="small-btn" type="button">Unload</button>
         </div>
       </section>
@@ -228,7 +261,7 @@
           <span><strong>Enable Avatar Mode</strong><small>Show the avatar panel on the Assistant page.</small></span>
           <input type="checkbox" id="live2dModeToggle">
         </label>
-        <p class="muted">Connect a Live2D Cubism 3/4 model. Host the complete model folder on HTTPS with CORS enabled, then enter its model3.json URL and the Cubism Core JavaScript file from your licensed Live2D SDK. JARVIS does not include third-party character assets.</p>
+        <p class="muted">The anime assistant illustration appears automatically. You can optionally replace it with a fully rigged Live2D Cubism 3/4 character by hosting the complete model folder on HTTPS with CORS enabled and adding your licensed model3.json and Cubism Core URLs below.</p>
         <label for="live2dModelUrl">Live2D model3.json URL</label>
         <input id="live2dModelUrl" type="url" inputmode="url" placeholder="https://your-site.example/model/model3.json">
         <label for="live2dCoreUrl">Cubism Core JavaScript URL</label>
@@ -237,7 +270,7 @@
           <button class="primary-btn" id="saveLive2dSettingsButton" type="button">Save Avatar Settings</button>
           <button class="secondary-btn" id="loadLive2dButton" type="button">Load Avatar</button>
         </div>
-        <p class="muted">Live2D uses WebGL and may be demanding on older phones. If loading fails, check that the model files allow cross-origin requests. Keep this section blank to leave the current JARVIS experience unchanged.</p>
+        <p class="muted">The built-in anime assistant works without external downloads. A custom Live2D model is optional and uses WebGL; check CORS if its files fail to load.</p>
       </div>
       <div class="content-card">
         <h3>Backup and restore</h3>

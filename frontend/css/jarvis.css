@@ -310,3 +310,19 @@ body.dark .message-bubble { background: #252a39; }
 
 
 .live2d-panel[hidden] { display: none !important; }
+
+/* Built-in animated anime assistant fallback (no external model/runtime required) */
+.anime-fallback { justify-content: flex-end; overflow: hidden; gap: 0; padding: 0; }
+.anime-halo { position:absolute; width:260px; height:260px; top:28px; left:50%; transform:translateX(-50%); border-radius:50%; background:radial-gradient(circle,rgba(151,128,255,.28),rgba(115,100,220,.08) 58%,transparent 72%); filter:blur(2px); animation:anime-halo-pulse 4s ease-in-out infinite; }
+.anime-character { position:relative; z-index:1; height:94%; width:auto; max-width:94%; overflow:visible; filter:drop-shadow(0 12px 18px rgba(70,54,150,.2)); animation:anime-float 4s ease-in-out infinite; }
+.anime-eye { transform-box:fill-box; transform-origin:center; animation:anime-blink 5.2s infinite; }
+.anime-caption { position:absolute; z-index:2; bottom:13px; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:3px; padding:7px 15px; border:1px solid rgba(142,126,232,.25); border-radius:999px; background:rgba(255,255,255,.72); backdrop-filter:blur(8px); white-space:nowrap; }
+.anime-caption strong { color:#5546ad; font-size:11px; letter-spacing:2px; }
+.anime-caption span { color:#77718f; font-size:8px; letter-spacing:1.5px; }
+body.dark .anime-caption { background:rgba(28,28,48,.78); }
+body.dark .anime-caption strong { color:#c2b8ff; }
+body.dark .anime-caption span { color:#c0bad6; }
+@keyframes anime-float { 0%,100% { transform:translateY(3px); } 50% { transform:translateY(-7px); } }
+@keyframes anime-blink { 0%,45%,48%,72%,75%,100% { transform:scaleY(1); } 46.5%,73.5% { transform:scaleY(.08); } }
+@keyframes anime-halo-pulse { 0%,100% { opacity:.65; transform:translateX(-50%) scale(.96); } 50% { opacity:1; transform:translateX(-50%) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .anime-character,.anime-eye,.anime-halo { animation:none !important; } }
