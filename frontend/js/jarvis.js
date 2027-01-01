@@ -1516,7 +1516,7 @@ function saveSettings() {
 
   data.settings.language = $("defaultLanguage")?.value || "en";
   data.settings.continuousVoice = $("continuousVoice")?.checked || false;
-  data.settings.pipecatVoiceUrl = String($("pipecatVoiceUrl")?.value || "").trim().replace(/\\/$/, "");
+  data.settings.pipecatVoiceUrl = String($("pipecatVoiceUrl")?.value || "").trim().replace(/\/$/, "");
   data.theme = $("darkTheme")?.checked ? "dark" : "light";
 
   saveStore(STORE.settings, data.settings);
