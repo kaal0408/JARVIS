@@ -7,6 +7,7 @@ const searchRoutes = require("./routes/search");
 const toolsRoutes = require("./routes/tools");
 const liveRoutes = require("./routes/live");
 const mastraRoutes = require("./routes/mastra");
+const memoryRoutes = require("./routes/memory");
 const { mcpServer } = require("./mastra");
 const crypto = require("node:crypto");
 
@@ -68,6 +69,7 @@ function createApp() {
   app.use("/api/tools", toolsRoutes);
   app.use("/api/live", liveRoutes);
   app.use("/api/mastra", mastraRoutes);
+  app.use("/api/memory", memoryRoutes);
 
   const health = (req, res) => {
     res.setHeader("Cache-Control", "no-store");

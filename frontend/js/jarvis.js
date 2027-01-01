@@ -10,6 +10,8 @@
 
 const $ = id => document.getElementById(id);
 
+const MEMORY_KEY_STORE = "jarvis_memory_access_key";
+
 const STORE = {
   chats: "jarvis7_chats",
   tasks: "jarvis7_tasks",
@@ -43,6 +45,7 @@ let voiceLoopEnabled = false;
 let installPrompt = null;
 let sending = false;
 let pendingWeatherChart = false;
+let pendingDialogue = null;
 
 const makeId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -70,6 +73,61 @@ function saveStore(key, value) {
 
 function persist(key) {
   return saveStore(STORE[key], data[key]);
+}
+
+
+function getMemoryAccessKey() {
+  let key = localStorage.getItem(MEMORY_KEY_STORE);
+  if (!key) {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    key = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(""))
+      .replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    localStorage.setItem(MEMORY_KEY_STORE, key);
+  }
+  return key;
+}
+
+async function syncPersistentMemories() {
+  try {
+    const headers = {"x-jarvis-memory-key": getMemoryAccessKey()};
+    const response = await fetch("/api/memory", {headers});
+    if (!response.ok) throw new Error("Memory API returned " + response.status);
+    const remote = await response.json();
+    const merged = new Map((remote.memories || []).map(item => [item.id, item]));
+    data.memories.forEach(item => { if (!merged.has(item.id)) merged.set(item.id, item); });
+    data.memories = [...merged.values()].sort((a,b) => b.created-a.created).slice(0,200);
+    persist("memories");
+    renderMemories();
+    for (const item of data.memories) {
+      const saved = await fetch("/api/memory", {
+        method:"POST",
+        headers:{...headers,"Content-Type":"application/json"},
+        body:JSON.stringify(item)
+      });
+      if (!saved.ok) throw new Error("Could not upload a saved memory.");
+    }
+    console.info("JARVIS persistent memory sync complete.");
+  } catch (error) {
+    console.warn("JARVIS persistent memory unavailable; local memories remain safe:", error.message);
+  }
+}
+
+function savePersistentMemory(item) {
+  const key = getMemoryAccessKey();
+  return fetch("/api/memory", {
+    method:"POST",
+    headers:{"Content-Type":"application/json","x-jarvis-memory-key":key},
+    body:JSON.stringify(item)
+  }).catch(error => console.warn("JARVIS memory sync deferred:", error.message));
+}
+
+function deletePersistentMemory(id) {
+  const key = getMemoryAccessKey();
+  return fetch("/api/memory/" + encodeURIComponent(id), {
+    method:"DELETE",
+    headers:{"x-jarvis-memory-key":key}
+  }).catch(error => console.warn("JARVIS memory delete deferred:", error.message));
 }
 
 function loadData() {
@@ -478,6 +536,7 @@ function addMemory(text) {
   });
   persist("memories");
   renderMemories();
+  void savePersistentMemory(data.memories[0]);
 }
 
 function renderTasks() {
@@ -994,6 +1053,7 @@ function buildHTMLCalendarReply() {
 async function localAnswer(raw) {
   const text = String(raw || "").trim();
   const lower = text.toLowerCase();
+  const parsedIntent = window.JARVIS_NLU?.parse(text) || { intent: "chat", entities: {} };
 
   // Devanagari input gets Hindi; Latin-script input gets English.
   responseLanguage = /[\u0900-\u097F]/.test(text)
@@ -1030,6 +1090,19 @@ async function localAnswer(raw) {
   }
 
 
+  // Fill a missing city slot from the user's next message instead of treating it as a new chat.
+  if (pendingDialogue?.slot === "weather-city") {
+    if (/^(cancel|stop|never mind|रद्द|छोड़ो)$/i.test(text)) {
+      pendingDialogue = null;
+      return answer("Okay, I cancelled the weather lookup.", "ठीक है, मौसम की खोज रद्द कर दी।");
+    }
+    if (/^(today|tomorrow|now|next week)$/i.test(text)) {
+      return answer("Please send a city name, for example Jaipur.", "कृपया शहर का नाम लिखें, जैसे जयपुर।");
+    }
+    pendingDialogue = null;
+    return await getLiveWeather(text.replace(/^(in|for|city)\s+/i, "").trim());
+  }
+
   // Route chart requests before weather lookup: "weather chart" is not a city.
   const chartRequest = /\b(chart|graph|plot|visuali[sz]e|bar graph|line graph|pie chart)\b|चार्ट|ग्राफ/i.test(lower);
   if (chartRequest) {
@@ -1048,13 +1121,19 @@ async function localAnswer(raw) {
   }
 
   // Weather lookup is only for actual weather questions, not chart requests.
-  if (/\b(weather|whether|wheather|wether|forecast)\b|मौसम/i.test(lower)) {
-    return await getLiveWeather(extractWeatherCity(text));
+  if (parsedIntent.intent === "weather" || /\b(weather|whether|wheather|wether|forecast)\b|मौसम|तापमान/i.test(lower)) {
+    const city = parsedIntent.entities?.city || extractWeatherCity(text);
+    if (!city) {
+      pendingDialogue = { slot: "weather-city", requestedAt: Date.now() };
+      return answer("Which city should I check? Reply with a city name, for example Jaipur.", "किस शहर का मौसम देखना है? शहर का नाम लिखें, जैसे जयपुर।");
+    }
+    pendingDialogue = null;
+    return await getLiveWeather(city);
   }
 
   // News must be checked before generic web search.
-  if (/\b(news|headlines|breaking news)\b|समाचार|खबरें|खबर/i.test(lower)) {
-    return await getLiveNews(extractNewsQuery(text));
+  if (parsedIntent.intent === "news" || /\b(news|headlines|breaking news)\b|समाचार|खबरें|खबर/i.test(lower)) {
+    return await getLiveNews(parsedIntent.entities?.query || extractNewsQuery(text));
   }
 
   if (/^(hi|hello|hey|namaste|नमस्ते|हेलो)/i.test(lower)) {
@@ -1566,7 +1645,9 @@ async function importData(file) {
 function clearAllData() {
   if (!confirm("Delete all JARVIS data from this browser?")) return;
 
+  void fetch("/api/memory", {method:"DELETE",headers:{"x-jarvis-memory-key":getMemoryAccessKey()}}).catch(() => {});
   Object.values(STORE).forEach(key => localStorage.removeItem(key));
+  localStorage.removeItem(MEMORY_KEY_STORE);
 
   data = {
     chats: [],
@@ -1792,6 +1873,7 @@ function setupEvents() {
     data.memories = data.memories.filter(item => item.id !== id);
     persist("memories");
     renderMemories();
+    void deletePersistentMemory(id);
   });
 
   $("saveSettingsButton")?.addEventListener("click", saveSettings);
@@ -1867,6 +1949,7 @@ function initialize() {
     setupEvents();
     setupRecognition();
     setupPWA();
+    void syncPersistentMemories();
 
     updateDashboard();
     setInterval(updateDashboard, 30000);

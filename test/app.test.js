@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const app = require("../backend/server");
+const jarvisNlu = require("../frontend/js/nlu.js");
 
 let server;
 let baseUrl;
@@ -49,6 +50,22 @@ test("weather endpoint rejects a missing city", async () => {
   assert.equal(data.success, false);
 });
 
+test("persistent memory requires a private per-browser key", async () => {
+  const response = await fetch(baseUrl + "/api/memory");
+  const data = await response.json();
+  assert.equal(response.status, 401);
+  assert.equal(data.success, false);
+});
+
+test("persistent memory reports missing database configuration", async () => {
+  const response = await fetch(baseUrl + "/api/memory", {
+    headers: {"x-jarvis-memory-key": "A".repeat(43)}
+  });
+  const data = await response.json();
+  assert.equal(response.status, 503);
+  assert.match(data.error, /DATABASE_URL/);
+});
+
 test("unknown API routes return JSON 404", async () => {
   const response = await fetch(baseUrl + "/api/not-a-route");
   const data = await response.json();
@@ -82,7 +99,7 @@ test("PWA manifest and service worker are served", async () => {
   assert.equal(manifest.short_name, "JARVIS");
   assert.equal(manifest.icons[0].src, "icons/jarvis-icon.svg");
   assert.equal(workerResponse.status, 200);
-  assert.match(worker, /jarvis-static-v32/);
+  assert.match(worker, /jarvis-static-v33/);
   assert.ok(worker.includes("url.pathname.startsWith"));
 });
 
@@ -237,4 +254,34 @@ test("JARVIS hosted MCP server rejects invalid bearer tokens", async () => {
     if (previous === undefined) delete process.env.JARVIS_MCP_ACCESS_TOKEN;
     else process.env.JARVIS_MCP_ACCESS_TOKEN = previous;
   }
+});
+
+
+test("JARVIS bilingual parser identifies weather and extracts English city", () => {
+  const result = jarvisNlu.parse("What's the weather like in Jaipur?");
+  assert.equal(result.intent, "weather");
+  assert.equal(result.entities.city, "Jaipur");
+});
+
+test("JARVIS bilingual parser identifies Hindi weather city", () => {
+  const result = jarvisNlu.parse("जयपुर का मौसम");
+  assert.equal(result.intent, "weather");
+  assert.equal(result.entities.city, "जयपुर");
+});
+
+test("JARVIS dialogue parser leaves missing weather city empty for clarification", () => {
+  const result = jarvisNlu.parse("weather");
+  assert.equal(result.intent, "weather");
+  assert.equal(result.entities.city, "");
+});
+
+test("JARVIS parser extracts news topic and memory text", () => {
+  assert.equal(jarvisNlu.parse("latest news about technology").entities.query, "technology");
+  assert.equal(jarvisNlu.parse("remember my preferred language is Hindi").entities.text, "my preferred language is Hindi");
+});
+
+test("JARVIS parser recognizes task, time and calendar intents", () => {
+  assert.equal(jarvisNlu.parse("add task finish homework").intent, "task_add");
+  assert.equal(jarvisNlu.parse("what time is it").intent, "time");
+  assert.equal(jarvisNlu.parse("create an HTML calendar").intent, "calendar_html");
 });
