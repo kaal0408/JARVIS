@@ -169,16 +169,34 @@ function init() {
   const settings = readSettings();
   if ($("live2dModelUrl")) $("live2dModelUrl").value = settings.live2dModelUrl || "";
   if ($("live2dCoreUrl")) $("live2dCoreUrl").value = settings.live2dCoreUrl || "";
+
+  // Default to ON for new installs and for older installs that never made
+  // an explicit choice. Preserve an intentional OFF choice across deploys.
+  const enabled = settings.live2dModePreferenceSet
+    ? settings.live2dEnabled !== false
+    : true;
   const modeToggle = $("live2dModeToggle");
   if (modeToggle) {
-    modeToggle.checked = Boolean(settings.live2dEnabled);
-    applyAvatarMode(modeToggle.checked);
+    modeToggle.checked = enabled;
+    const updated = {
+      ...settings,
+      live2dEnabled: enabled,
+      live2dModePreferenceSet: Boolean(settings.live2dModePreferenceSet)
+    };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(updated));
+    applyAvatarMode(enabled);
+
     modeToggle.addEventListener("change", () => {
-      const updated = { ...readSettings(), live2dEnabled: modeToggle.checked };
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(updated));
+      const next = {
+        ...readSettings(),
+        live2dEnabled: modeToggle.checked,
+        live2dModePreferenceSet: true
+      };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       applyAvatarMode(modeToggle.checked);
     });
   }
+
   $("loadLive2dButton")?.addEventListener("click", loadAvatar);
   $("unloadLive2dButton")?.addEventListener("click", () => {
     destroyViewer();
@@ -189,9 +207,6 @@ function init() {
     saveSettings();
     setStatus("Live2D settings saved on this device.");
   });
-  if (settings.live2dEnabled && settings.live2dModelUrl && settings.live2dCoreUrl) {
-    setStatus("Avatar Mode is on. Tap Load Avatar to start the character.");
-  }
   window.addEventListener("beforeunload", destroyViewer);
 }
 
