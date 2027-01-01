@@ -98,7 +98,7 @@ test("PWA manifest and service worker are served", async () => {
   assert.equal(manifest.short_name, "JARVIS");
   assert.equal(manifest.icons[0].src, "icons/jarvis-icon.svg");
   assert.equal(workerResponse.status, 200);
-  assert.match(worker, /jarvis-static-v32/);
+  assert.match(worker, /jarvis-static-v33/);
   assert.ok(worker.includes("url.pathname.startsWith"));
 });
 
