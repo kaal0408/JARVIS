@@ -41,12 +41,12 @@ function classifyCommandIntent(value) {
 
 function extractWeatherCity(value) {
   let city = String(value || "").trim()
-    .replace(/^(please\\s+)?(tell me\\s+)?(what(?:'s| is)\\s+)?(the\\s+)?/i, "")
-    .replace(/^(weather|whether|wheather|wether|forecast)\\s*/i, "")
-    .replace(/^(in|for|of)\\s+/i, "")
-    .replace(/^(मौसम)\\s*/i, "")
-    .replace(/^(का|की|के|में|का मौसम|की मौसम)\\s*/i, "")
-    .replace(/\\b(today|tomorrow|now|right now|forecast)\\b/gi, "")
+    .replace(/^(please\s+)?(tell me\s+)?(what(?:'s| is)\s+)?(the\s+)?/i, "")
+    .replace(/^(weather|whether|wheather|wether|forecast)\s*/i, "")
+    .replace(/^(in|for|of)\s+/i, "")
+    .replace(/^(मौसम)\s*/i, "")
+    .replace(/^(का|की|के|में|का मौसम|की मौसम)\s*/i, "")
+    .replace(/\b(today|tomorrow|now|right now|forecast)\b/gi, "")
     .replace(/(आज|कल|अभी|का मौसम|की मौसम)/g, "")
     .trim()
     .replace(/[?.!,]+$/g, "")
@@ -57,12 +57,12 @@ function extractWeatherCity(value) {
 
 function extractNewsQuery(value) {
   let query = String(value || "").trim()
-    .replace(/^(please\\s+)?(tell me\\s+)?(show me\\s+)?(the\\s+)?/i, "")
-    .replace(/^(latest|today'?s|breaking)\\s+(news|headlines)\\s*/i, "")
-    .replace(/^(news|headlines|breaking news)\\s*/i, "")
-    .replace(/^(about|on|for|regarding)\\s+/i, "")
-    .replace(/^(भारत की|भारत के|भारत में)\\s*(ताज़ा|ताजा|आज की)?\\s*(खबरें|खबर|समाचार)\\s*/i, "")
-    .replace(/^(ताज़ा|ताजा|आज की)?\\s*(खबरें|खबर|समाचार)\\s*/i, "")
+    .replace(/^(please\s+)?(tell me\s+)?(show me\s+)?(the\s+)?/i, "")
+    .replace(/^(latest|today'?s|breaking)\s+(news|headlines)\s*/i, "")
+    .replace(/^(news|headlines|breaking news)\s*/i, "")
+    .replace(/^(about|on|for|regarding)\s+/i, "")
+    .replace(/^(भारत की|भारत के|भारत में)\s*(ताज़ा|ताजा|आज की)?\s*(खबरें|खबर|समाचार)\s*/i, "")
+    .replace(/^(ताज़ा|ताजा|आज की)?\s*(खबरें|खबर|समाचार)\s*/i, "")
     .trim()
     .replace(/[?.!,]+$/g, "")
     .trim();
