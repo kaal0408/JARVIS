@@ -139,55 +139,107 @@
     }
   }
 
+  const STOP_WORDS = new Set([
+    "the","and","for","with","that","this","from","are","was","were","have","has",
+    "had","you","your","what","when","where","which","who","why","how","can","could",
+    "would","should","into","about","than","then","them","they","their","there",
+    "में","का","की","के","और","है","हैं","था","थी","थे","को","से","पर","यह","वह",
+    "क्या","कब","कहाँ","कैसे","क्यों","मुझे","आप","तुम","एक","भी","तो"
+  ]);
+
   function tokenize(value) {
-    return String(value || "").toLocaleLowerCase()
-      .replace(/[^\p{L}\p{N}\s]/gu, " ")
-      .split(/\s+/).filter(word => word.length > 1);
+    return String(value || "").normalize("NFKC").toLocaleLowerCase()
+      .replace(/[^\\p{L}\\p{N}\\s]/gu, " ")
+      .split(/\\s+/)
+      .filter(word => word.length > 1 && !STOP_WORDS.has(word));
   }
 
+  // Split by source page first, then create bounded chunks with small overlap.
+  // The page label stays attached to each chunk so citations remain traceable.
   function splitPassages(text) {
-    const paragraphs = String(text || "").split(/\n\s*\n|(?<=\.\s)/);
+    const pages = String(text || "").split(/(?=\\[Page \\d+\\])/g);
     const passages = [];
-    let current = "";
-    for (const paragraph of paragraphs) {
-      const part = paragraph.trim();
-      if (!part) continue;
-      if ((current + " " + part).length > 1100 && current) {
-        passages.push(current);
-        current = part;
-      } else current += (current ? "\n" : "") + part;
+    for (const rawPage of pages) {
+      const pageMatch = rawPage.match(/^\\[Page (\\d+)\\]/);
+      const page = pageMatch ? pageMatch[1] : null;
+      const body = rawPage.replace(/^\\[Page \\d+\\]\\s*/, "").trim();
+      if (!body) continue;
+      const paragraphs = body.split(/\\n\\s*\\n/).map(part => part.trim()).filter(Boolean);
+      let current = "";
+      for (const paragraph of paragraphs) {
+        const pieces = paragraph.match(/[\\s\\S]{1,850}(?:\\s|$)/g) || [paragraph];
+        for (const piece of pieces) {
+          const part = piece.trim();
+          if (!part) continue;
+          if (current && current.length + part.length + 1 > 950) {
+            passages.push({ text: current, page });
+            const overlap = current.slice(-140);
+            current = overlap + " " + part;
+          } else {
+            current += (current ? " " : "") + part;
+          }
+        }
+      }
+      if (current) passages.push({ text: current, page });
     }
-    if (current) passages.push(current);
     return passages;
   }
 
   function findRelevant(question, documents) {
-    const terms = [...new Set(tokenize(question))];
-    if (!terms.length) return [];
-    const hits = [];
+    const queryTerms = [...new Set(tokenize(question))];
+    if (!queryTerms.length || !documents.length) return [];
+
+    const corpus = [];
     for (const document of documents) {
-      for (const passage of splitPassages(document.text)) {
-        const lower = passage.toLocaleLowerCase();
-        let score = 0;
-        for (const term of terms) {
-          const count = lower.split(term).length - 1;
-          if (count > 0) score += Math.min(count, 4) * (term.length > 5 ? 1.5 : 1);
-        }
-        if (score > 0) hits.push({ document, passage, score });
+      for (const chunk of splitPassages(document.text)) {
+        const terms = tokenize(chunk.text);
+        if (terms.length) corpus.push({ document, passage: chunk.text, page: chunk.page, terms });
       }
     }
-    return hits.sort((a, b) => b.score - a.score).slice(0, 5);
+    if (!corpus.length) return [];
+
+    // BM25-style ranking: rare query terms count more than common terms,
+    // while passage length normalization prevents long pages dominating.
+    const docFrequency = new Map();
+    for (const term of queryTerms) {
+      docFrequency.set(term, corpus.reduce((count, item) => count + (item.terms.includes(term) ? 1 : 0), 0));
+    }
+    const averageLength = corpus.reduce((sum, item) => sum + item.terms.length, 0) / corpus.length;
+    const total = corpus.length;
+    const k1 = 1.35, b = 0.72;
+    const hits = corpus.map(item => {
+      const counts = new Map();
+      for (const term of item.terms) counts.set(term, (counts.get(term) || 0) + 1);
+      let score = 0;
+      for (const term of queryTerms) {
+        const tf = counts.get(term) || 0;
+        if (!tf) continue;
+        const df = docFrequency.get(term) || 0;
+        const idf = Math.log(1 + (total - df + 0.5) / (df + 0.5));
+        score += idf * (tf * (k1 + 1)) /
+          (tf + k1 * (1 - b + b * item.terms.length / Math.max(1, averageLength)));
+      }
+      const normalizedQuestion = String(question || "").toLocaleLowerCase().trim();
+      const normalizedPassage = item.passage.toLocaleLowerCase();
+      if (normalizedQuestion.length > 5 && normalizedPassage.includes(normalizedQuestion)) score *= 1.8;
+      const matched = queryTerms.filter(term => counts.has(term)).length;
+      const coverage = matched / queryTerms.length;
+      score *= 0.65 + coverage * 0.7;
+      return { ...item, score, coverage };
+    });
+    return hits.filter(hit => hit.score > 0 && hit.coverage >= 0.25)
+      .sort((a, b) => b.score - a.score);
   }
 
   async function searchKnowledge(query, limit = 4) {
     const documents = await getDocuments();
     const hits = findRelevant(query, documents);
-    const minScore = tokenize(query).length > 2 ? 1.5 : 1;
-    return hits.filter(hit => hit.score >= minScore).slice(0, Math.max(1, Math.min(6, limit))).map(hit => ({
+    return hits.slice(0, Math.max(1, Math.min(6, limit))).map(hit => ({
       name: hit.document.name,
       passage: hit.passage.slice(0, 1400),
-      score: hit.score,
-      page: (hit.passage.match(/^\\[Page (\\d+)\\]/m) || [])[1] || null
+      score: Number(hit.score.toFixed(3)),
+      coverage: Number(hit.coverage.toFixed(2)),
+      page: hit.page
     }));
   }
 
