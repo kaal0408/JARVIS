@@ -394,3 +394,9 @@ body.dark .anime-caption span { color:#c0bad6; }
   .knowledge-question-row { align-items:stretch; flex-direction:column; }
   .knowledge-question-row button { width:100%; }
 }
+
+
+/* Local code context attachment in chat */
+.attached-code-status { min-height: 0; margin: 0; padding: 0 16px; color: var(--muted); font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
+.attached-code-status:not(:empty) { padding-top: 7px; }
+#attachCodeFileButton { flex-shrink: 0; font-size: 18px; }
