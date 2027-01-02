@@ -32,6 +32,8 @@
     </nav>
 
     <p class="sidebar-heading">RECENT CHATS</p>
+    <label class="chat-search-label" for="chatSearchInput">SEARCH CONVERSATIONS</label>
+    <input id="chatSearchInput" class="chat-search-input" type="search" placeholder="Search chats and messages..." autocomplete="off">
     <div id="historyList" class="history-list"></div>
     <div class="sidebar-bottom">
       <span class="online-dot"></span> JARVIS System Online
@@ -130,6 +132,7 @@
         <div class="chat-heading">
           <div><strong>Conversation</strong><small>JARVIS local assistant</small></div>
           <div>
+            <button id="exportChatButton" class="small-btn" type="button">Export</button>
             <button id="clearChatButton" class="small-btn">Clear Chat</button>
           </div>
         </div>
@@ -140,6 +143,11 @@
           <button id="voiceButton" class="icon-btn voice-btn" title="Voice input">🎙</button>
           <textarea id="command" rows="1" placeholder="Message JARVIS..." aria-label="Message JARVIS"></textarea>
           <button id="sendButton" class="send-btn">Send ↗</button>
+        </div>
+        <div class="prompt-shortcuts" aria-label="Prompt shortcuts">
+          <button type="button" data-prompt="Explain this step by step with a simple example.">Explain simply</button>
+          <button type="button" data-prompt="Review this carefully, identify mistakes, and suggest improvements.">Review</button>
+          <button type="button" data-prompt="Help me plan this as clear steps and a practical checklist.">Make a plan</button>
         </div>
         <div class="composer-footer">
           <span id="voiceStatus">Enter to send · Shift + Enter for new line</span>
