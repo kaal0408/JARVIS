@@ -28,6 +28,7 @@
       <button class="nav-btn" data-page="notes">▤ <span>My Notes</span></button>
       <button class="nav-btn" data-page="reminders">◷ <span>Reminders</span></button>
       <button class="nav-btn" data-page="memory">♧ <span>My Memory</span></button>
+      <button class="nav-btn" data-page="knowledge">⌕ <span>Knowledge Brain</span></button>
       <button class="nav-btn" data-page="settings">⚙ <span>Settings</span></button>
     </nav>
 
@@ -247,6 +248,30 @@
       <div id="memoryList" class="item-list"></div>
     </section>
 
+    <section id="knowledgeSection" class="page">
+      <div class="section-heading"><p class="eyebrow">PRIVATE DOCUMENT KNOWLEDGE</p><h1>Knowledge Brain</h1><p>Upload documents and search their contents locally in this browser.</p></div>
+      <div class="content-card">
+        <h3>Add to your knowledge library</h3>
+        <p class="muted">Supported: text, Markdown, JSON, CSV and text-based PDF. Files are processed in your browser and are not uploaded to JARVIS servers. Scanned PDFs need OCR before their text can be searched.</p>
+        <input id="knowledgeFiles" type="file" accept=".pdf,.txt,.md,.markdown,.json,.csv,application/pdf,text/plain,text/markdown,application/json,text/csv" multiple hidden>
+        <button id="knowledgeImportButton" class="primary-btn" type="button">＋ Add documents</button>
+        <p id="knowledgeStatus" class="knowledge-status" role="status" aria-live="polite">Your private library is ready.</p>
+      </div>
+      <div class="content-card">
+        <div class="knowledge-library-heading"><h3>Saved documents</h3><span id="knowledgeCount" class="muted">0 documents</span></div>
+        <div id="knowledgeLibrary" class="knowledge-library"></div>
+      </div>
+      <div class="content-card">
+        <h3>Ask your documents</h3>
+        <p class="muted">Searches for relevant passages and shows their source file. It does not invent a summary or claim that a passage proves more than it says.</p>
+        <div class="knowledge-question-row">
+          <input id="knowledgeQuestion" type="search" placeholder="Ask a question about your documents…" aria-label="Question about saved documents">
+          <button id="knowledgeAskButton" class="primary-btn" type="button">Search</button>
+        </div>
+        <div id="knowledgeAnswer" class="knowledge-answer" aria-live="polite">Add a document, then ask a question to find matching passages.</div>
+      </div>
+    </section>
+
     <section id="settingsSection" class="page">
       <div class="section-heading"><p class="eyebrow">CUSTOMIZATION</p><h1>Settings</h1></div>
       <div class="content-card">
@@ -314,5 +339,6 @@
 <script type="module" src="js/live2d-avatar.mjs?v=3"></script>
 
 <script type="module" src="js/ai-engine.js?v=9"></script>
+<script src="js/knowledge-brain.js?v=1" defer></script>
 </body>
 </html>
