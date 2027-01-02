@@ -813,7 +813,7 @@ function setupEvents() {
     const file = event.target.files?.[0];
     const status = $("attachedCodeFileStatus");
     if (!file) return;
-    const allowed = /\\.(txt|md|html?|css|m?js|tsx?|jsx|json|xml|svg|py|java|c|cpp|h|sql|sh|ya?ml|toml|env|log)$/i.test(file.name);
+    const allowed = /\.(txt|md|html?|css|m?js|tsx?|jsx|json|xml|svg|py|java|c|cpp|h|sql|sh|ya?ml|toml|env|log)$/i.test(file.name);
     if (!allowed || file.size > 200 * 1024) {
       if (status) status.textContent = "Choose a supported text/code file up to 200 KB.";
       event.target.value = "";
