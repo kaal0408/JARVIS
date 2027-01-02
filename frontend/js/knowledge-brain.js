@@ -179,6 +179,18 @@
     return hits.sort((a, b) => b.score - a.score).slice(0, 5);
   }
 
+  async function searchKnowledge(query, limit = 4) {
+    const documents = await getDocuments();
+    const hits = findRelevant(query, documents);
+    const minScore = tokenize(query).length > 2 ? 1.5 : 1;
+    return hits.filter(hit => hit.score >= minScore).slice(0, Math.max(1, Math.min(6, limit))).map(hit => ({
+      name: hit.document.name,
+      passage: hit.passage.slice(0, 1400),
+      score: hit.score,
+      page: (hit.passage.match(/^\\[Page (\\d+)\\]/m) || [])[1] || null
+    }));
+  }
+
   async function askKnowledge() {
     const question = String($("knowledgeQuestion")?.value || "").trim();
     if (!question) return;
@@ -267,6 +279,8 @@
     });
     renderLibrary().catch(error => setStatus(error.message, true));
   }
+
+  window.JARVIS_KNOWLEDGE = Object.freeze({ search: searchKnowledge });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
