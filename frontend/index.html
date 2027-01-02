@@ -141,7 +141,8 @@
         <div id="chat" class="chat-messages"></div>
 
         <div class="composer">
-          <button id="voiceButton" class="icon-btn voice-btn" title="Voice input">🎙</button>
+          <button id="attachCodeFileButton" class="icon-btn voice-btn" type="button" title="Attach a code or text file" aria-label="Attach a code or text file">📎</button>
+          <input id="attachCodeFileInput" type="file" accept=".txt,.md,.html,.htm,.css,.js,.mjs,.ts,.tsx,.jsx,.json,.xml,.svg,.py,.java,.c,.cpp,.h,.sql,.sh,.yml,.yaml,.toml,.env,.log" hidden>
           <textarea id="command" rows="1" placeholder="Message JARVIS..." aria-label="Message JARVIS"></textarea>
           <button id="sendButton" class="send-btn">Send ↗</button>
         </div>
