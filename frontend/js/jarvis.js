@@ -12,48 +12,69 @@ function normalizeCommandInput(value) {
 }
 
 function detectCommandLanguage(value) {
-  if (/[\u0900-\u097F]/.test(value)) return "hi";
-  if (/[a-z]/i.test(value)) return "en";
-  return $("language")?.value || data.settings.language || "en";
+  const input = String(value || "").normalize("NFKC");
+  if (/[\\u0900-\\u097F]/.test(input)) return "hi";
+
+  // Recognize common Romanized Hindi instead of treating every Latin-script
+  // message as English. This lightweight detector runs fully offline.
+  const tokens = input.toLowerCase().match(/[a-z]+/g) || [];
+  const hindiWords = new Set([
+    "aap","ap","aapka","aapki","aapke","acha","achha","accha","aaj","abhi",
+    "bata","batao","batana","btao","bhai","chahta","chahti","chahiye","chalo",
+    "dikha","dikhao","hai","hain","ho","hua","hu","hun","haan","ha","ka","kab",
+    "kaise","kahan","kaha","kar","karo","karna","karlo","ke","ki","kya","kyu",
+    "kyun","lo","mujhe","mujhko","mera","meri","mere","mat","mein","me","nahi",
+    "nahin","na","namaste","par","pe","raha","rahe","rahi","samjha","samjhao",
+    "samay","shukriya","theek","thik","tum","tumhe","tumhara","tumhari","tumhare",
+    "wala","wali","wale","yaar","ye","yeh","kaisa","kaisi","banao","jodo",
+    "mausam","mosam","khabar","khabrein","samachar"
+  ]);
+  const hindiCount = tokens.filter(token => hindiWords.has(token)).length;
+  if (hindiCount >= 1) return "hinglish";
+  return /[a-z]/i.test(input) ? "en" : ($("language")?.value || data.settings.language || "en");
 }
 
 function classifyCommandIntent(value) {
   const input = String(value || "").toLowerCase();
   // Order matters: specific multi-tool requests must win over broad keywords.
-  if (/\b(calendar)\b/i.test(input) && /\b(html|make|create|build|generate|design)\b/i.test(input)) return "calendar";
-  if (/\b(chart|graph|plot|visuali[sz]e|bar graph|line graph|pie chart)\b|चार्ट|ग्राफ/i.test(input)) return "chart";
-  if (/\b(weather|whether|wheather|wether|forecast)\b|मौसम/i.test(input)) return "weather";
-  if (/\b(news|headlines|breaking news)\b|समाचार|खबरें|खबर/i.test(input)) return "news";
-  if (/^(what time|time now|time please|time|समय क्या|अभी समय)/i.test(input)) return "time";
-  if (/^(what date|today's date|date today|date|आज तारीख|आज की तारीख)/i.test(input)) return "date";
-  if (/\b(calculate|calc|solve)\b|^[0-9\s.+*/()%^\-]+$/.test(input)) return "calculation";
-  if (/^(add task|task|todo|टास्क जोड़ो)\b/i.test(input)) return "task.add";
-  if (/^(show|list|my)\s+(my\s+)?tasks|मेरे टास्क/i.test(input)) return "task.list";
-  if (/^(note\s*:|save note\b)/i.test(input)) return "note.save";
-  if (/^(remember|save memory|याद रखना|याद रखो)\b/i.test(input)) return "memory.save";
-  if (/what do you remember|show memory|my memory|तुम्हें क्या याद है/i.test(input)) return "memory.list";
-  if (/show reminders|my reminders|रिमाइंडर दिखाओ/i.test(input)) return "reminder.list";
-  if (/^(search for|google|web search)\s+/i.test(input)) return "web.search";
-  if (/^(hi|hello|hey|namaste|नमस्ते|हेलो)\b/i.test(input)) return "greeting";
-  if (/what can you do|help|commands|क्या कर सकते|मदद/i.test(input)) return "help";
-  if (/who are you|your name|तुम कौन/i.test(input)) return "identity";
-  if (/thank you|thanks|धन्यवाद|शुक्रिया/i.test(input)) return "thanks";
+  if (/\\b(calendar)\\b/i.test(input) && /\\b(html|make|create|build|generate|design)\\b/i.test(input)) return "calendar";
+  if (/\\b(chart|graph|plot|visuali[sz]e|bar graph|line graph|pie chart)\\b|चार्ट|ग्राफ/i.test(input)) return "chart";
+  if (/\\b(weather|whether|wheather|wether|forecast|mausam|mosam)\\b|मौसम/i.test(input)) return "weather";
+  if (/\\b(news|headlines|breaking news|khabar|khabrein|samachar)\\b|समाचार|खबरें|खबर/i.test(input)) return "news";
+  if (/^(what time|time now|time please|time|samay|abhi time|kitne baje|time batao|समय क्या|अभी समय)/i.test(input)) return "time";
+  if (/^(what date|today's date|date today|date|aaj ki date|aaj ki tarikh|tarikh|तारीख|आज तारीख|आज की तारीख)/i.test(input)) return "date";
+  if (/\\b(calculate|calc|solve|hisab|ganit)\\b|^[0-9\\s.+*/()%^\\-]+$/.test(input)) return "calculation";
+  if (/^(add task|task|todo|task add|kaam jodo|task banao|टास्क जोड़ो)\\b/i.test(input)) return "task.add";
+  if (/^(show|list|my)\\s+(my\\s+)?tasks|mere tasks|mere kaam|मेरे टास्क/i.test(input)) return "task.list";
+  if (/^(note\\s*:|save note\\b|note likho|note banao)/i.test(input)) return "note.save";
+  if (/^(remember|save memory|yaad rakhna|yaad rakho|याद रखना|याद रखो)\\b/i.test(input)) return "memory.save";
+  if (/what do you remember|show memory|my memory|tumhe kya yaad hai|तुम्हें क्या याद है/i.test(input)) return "memory.list";
+  if (/show reminders|my reminders|reminder dikhao|mere reminders|रिमाइंडर दिखाओ/i.test(input)) return "reminder.list";
+  if (/^(search for|google|web search|search karo|dhundo|dhoondo)\\s+/i.test(input)) return "web.search";
+  if (/^(hi|hello|hey|namaste|नमस्ते|हेलो)\\b/i.test(input)) return "greeting";
+  if (/what can you do|help|commands|kya kar sakte|kaise madad|मदद/i.test(input)) return "help";
+  if (/who are you|your name|tum kaun|aap kaun/i.test(input)) return "identity";
+  if (/thank you|thanks|shukriya|dhanyavaad|धन्यवाद|शुक्रिया/i.test(input)) return "thanks";
   return "chat";
 }
 
 function extractWeatherCity(value) {
   let city = String(value || "").trim()
-    .replace(/^(please\s+)?(tell me\s+)?(what(?:'s| is)\s+)?(the\s+)?/i, "")
-    .replace(/^(weather|whether|wheather|wether|forecast)\s*/i, "")
-    .replace(/^(in|for|of)\s+/i, "")
-    .replace(/^(मौसम)\s*/i, "")
-    .replace(/^(का|की|के|में|का मौसम|की मौसम)\s*/i, "")
-    .replace(/\b(today|tomorrow|now|right now|forecast)\b/gi, "")
-    .replace(/(आज|कल|अभी|का मौसम|की मौसम)/g, "")
+    .replace(/^(please\\s+)?(tell me\\s+)?(what(?:'s| is)\\s+)?(the\\s+)?/i, "")
+    .replace(/^(aaj|kal|abhi|please|plz)\\s+/i, "")
+    .replace(/^(weather|whether|wheather|wether|forecast|mausam|mosam)\\s*/i, "")
+    .replace(/^(in|for|of)\\s+/i, "")
+    .replace(/^(मौसम)\\s*/i, "")
+    .replace(/\\s+(ka|ki|ke)?\\s*(weather|mausam|mosam)\\s*(batao|batana|dikhao|kaisa hai|kaisi hai|please)?\\s*$/i, "")
+    .replace(/\\s+(batao|batana|dikhao|check karo|kaisa hai|kaisi hai)\\s*$/i, "")
+    .replace(/^(ka|ki|ke|mein|me)\\s+/i, "")
+    .replace(/\\b(today|tomorrow|now|right now|forecast)\\b/gi, "")
+    .replace(/\\b(aaj|kal|abhi)\\b/gi, "")
+    .replace(/(आज|कल|अभी|का मौसम|की मौसम|बताओ|दिखाओ)/g, "")
     .trim()
     .replace(/[?.!,]+$/g, "")
     .trim();
-  if (/^(weather|whether|wheather|wether|forecast|today|tomorrow|now|मौसम)?$/i.test(city)) return "";
+  if (/^(weather|whether|wheather|wether|forecast|mausam|mosam|today|tomorrow|now|मौसम)?$/i.test(city)) return "";
   return city;
 }
 
