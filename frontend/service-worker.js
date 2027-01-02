@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "jarvis-static-v37";
+const CACHE_NAME = "jarvis-static-v38";
 const APP_FILES = [
   "./",
   "./index.html",
