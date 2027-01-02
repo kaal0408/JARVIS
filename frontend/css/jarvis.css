@@ -370,3 +370,27 @@ body.dark .anime-caption span { color:#c0bad6; }
 .prompt-shortcuts { display:flex; gap:7px; overflow-x:auto; padding:8px 14px 0; }
 .prompt-shortcuts button { flex:0 0 auto; border:1px solid var(--border); border-radius:20px; padding:6px 10px; background:var(--surface-2); color:var(--muted); font-size:10px; cursor:pointer; }
 .prompt-shortcuts button:hover { color:var(--primary); border-color:var(--primary); }
+
+
+/* JARVIS Knowledge Brain */
+.knowledge-status { color:var(--muted); font-size:11px; line-height:1.5; margin:13px 0 0; }
+.knowledge-status[data-state="error"] { color:var(--danger); }
+.knowledge-library-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.knowledge-library-heading h3 { margin:0 0 12px; }
+.knowledge-library { display:grid; gap:9px; }
+.knowledge-document { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); }
+.knowledge-document-main { min-width:0; flex:1; }
+.knowledge-document-main strong,.knowledge-document-main small { display:block; overflow-wrap:anywhere; }
+.knowledge-document-main strong { font-size:12px; }
+.knowledge-document-main small { margin-top:5px; color:var(--muted); font-size:10px; }
+.knowledge-remove { border:1px solid var(--border); border-radius:8px; padding:7px 10px; color:var(--danger); background:var(--surface); font-size:10px; }
+.knowledge-question-row { display:flex; align-items:center; gap:9px; }
+.knowledge-question-row input { min-width:0; flex:1; }
+.knowledge-answer { margin-top:16px; color:var(--text); font-size:12px; line-height:1.65; overflow-wrap:anywhere; }
+.knowledge-result { margin:10px 0; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); }
+.knowledge-result strong { display:block; color:var(--primary); font-size:11px; }
+.knowledge-result p { margin:8px 0 0; white-space:pre-wrap; }
+@media (max-width:620px) {
+  .knowledge-question-row { align-items:stretch; flex-direction:column; }
+  .knowledge-question-row button { width:100%; }
+}
