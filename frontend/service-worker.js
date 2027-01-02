@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "jarvis-static-v35";
+const CACHE_NAME = "jarvis-static-v36";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -9,7 +9,8 @@ const APP_FILES = [
   "./js/jarvis.js",
   "./js/ai-engine.js",
   "./js/live2d-avatar.mjs",
-  "./js/studio.js"
+  "./js/studio.js",
+  "./js/knowledge-brain.js"
 ];
 
 self.addEventListener("install", event => {
