@@ -727,6 +727,61 @@ function refreshAll() {
   applyTheme();
 }
 
+
+/* Chatbox-inspired local conversation tools */
+function searchConversations(query) {
+  const list = $("historyList");
+  if (!list) return;
+  const term = String(query || "").trim().toLocaleLowerCase();
+  if (!term) { renderHistory(); return; }
+  const matches = (data.chats || []).filter(chat => {
+    const title = String(chat.title || "").toLocaleLowerCase();
+    const messages = (chat.messages || []).map(message => String(message.text || "")).join(" ").toLocaleLowerCase();
+    return title.includes(term) || messages.includes(term);
+  }).slice(0, 40);
+  list.replaceChildren();
+  if (!matches.length) {
+    const empty = document.createElement("p");
+    empty.className = "chat-search-empty";
+    empty.textContent = "No matching conversations.";
+    list.appendChild(empty);
+    return;
+  }
+  matches.forEach(chat => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "history-item";
+    button.dataset.chatId = chat.id;
+    const title = document.createElement("span");
+    title.textContent = chat.title || "Conversation";
+    button.appendChild(title);
+    const count = document.createElement("small");
+    count.className = "chat-search-count";
+    count.textContent = (chat.messages || []).length + " messages";
+    button.appendChild(count);
+    list.appendChild(button);
+  });
+}
+
+function exportCurrentConversation() {
+  const chat = (data.chats || []).find(item => item.id === currentChatId);
+  if (!chat) return;
+  const lines = [chat.title || "JARVIS conversation", "Exported: " + new Date().toLocaleString(), ""];
+  (chat.messages || []).forEach(message => {
+    lines.push((message.role === "user" ? "You" : "JARVIS") + ":");
+    lines.push(String(message.text || ""), "");
+  });
+  const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = (String(chat.title || "jarvis-conversation").replace(/[^a-z0-9-_]+/gi, "-").slice(0, 48) || "jarvis-conversation") + ".txt";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /* EVENT HANDLERS */
 
 function setupEvents() {
@@ -746,6 +801,18 @@ function setupEvents() {
   $("voiceButton")?.addEventListener("click", startVoice);
   $("stopSpeechButton")?.addEventListener("click", stopSpeaking);
   $("clearChatButton")?.addEventListener("click", clearCurrentChat);
+  $("exportChatButton")?.addEventListener("click", exportCurrentConversation);
+  $("chatSearchInput")?.addEventListener("input", event => searchConversations(event.target.value));
+  document.querySelectorAll("[data-prompt]").forEach(button => {
+    button.addEventListener("click", () => {
+      const input = $("command");
+      if (!input) return;
+      const prompt = button.dataset.prompt || "";
+      input.value = input.value.trim() ? input.value.trim() + "\n" + prompt : prompt;
+      input.focus();
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  });
 
   $("command")?.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey) {
