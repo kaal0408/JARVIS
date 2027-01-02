@@ -360,3 +360,13 @@ body.dark .anime-caption span { color:#c0bad6; }
   .mastra-run-row { gap:7px; padding:9px; }
   .mastra-run-duration { display:none; }
 }
+
+
+/* Chatbox-inspired local conversation utilities */
+.chat-search-label { display:block; margin:18px 10px 7px; color:var(--muted); font-size:9px; font-weight:800; letter-spacing:1.1px; }
+.chat-search-input { width:calc(100% - 16px); margin:0 8px 9px; padding:9px 10px; border:1px solid var(--border); border-radius:8px; font-size:11px; background:var(--surface-2); color:var(--text); }
+.chat-search-count { display:block; margin-top:3px; color:var(--muted); font-size:9px; }
+.chat-search-empty { padding:8px 10px; color:var(--muted); font-size:11px; }
+.prompt-shortcuts { display:flex; gap:7px; overflow-x:auto; padding:8px 14px 0; }
+.prompt-shortcuts button { flex:0 0 auto; border:1px solid var(--border); border-radius:20px; padding:6px 10px; background:var(--surface-2); color:var(--muted); font-size:10px; cursor:pointer; }
+.prompt-shortcuts button:hover { color:var(--primary); border-color:var(--primary); }
