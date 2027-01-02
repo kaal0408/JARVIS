@@ -83,7 +83,9 @@ function extractNewsQuery(value) {
     .replace(/^(please\s+)?(tell me\s+)?(show me\s+)?(the\s+)?/i, "")
     .replace(/^(latest|today'?s|breaking)\s+(news|headlines)\s*/i, "")
     .replace(/^(news|headlines|breaking news)\s*/i, "")
-    .replace(/^(about|on|for|regarding)\s+/i, "")
+    .replace(/^(about|on|for|in|regarding)\s+/i, "")
+    .replace(/^(aaj|today|latest|taza|taaza)\s+(ki\s+)?/i, "")
+    .replace(/\s+(ki|ke)\s+(latest\s+)?(khabar|khabrein|samachar|news)\s*$/i, "")
     .replace(/^(भारत की|भारत के|भारत में)\s*(ताज़ा|ताजा|आज की)?\s*(खबरें|खबर|समाचार)\s*/i, "")
     .replace(/^(ताज़ा|ताजा|आज की)?\s*(खबरें|खबर|समाचार)\s*/i, "")
     .trim()
@@ -99,7 +101,7 @@ function buildCommandPlan(raw) {
   const slots = {};
   if (intent === "weather") slots.city = extractWeatherCity(input);
   if (intent === "news") slots.query = extractNewsQuery(input);
-  if (intent === "web.search") slots.query = input.replace(/^(search for|google|web search)\s*/i, "").trim();
+  if (intent === "web.search") slots.query = input.replace(/^(search for|google|web search|search karo|dhundo|dhoondo)\s*/i, "").trim();
   return { input, language, intent, slots, valid: Boolean(input) };
 }
 
@@ -174,14 +176,14 @@ async function localAnswer(raw) {
     return await getLiveNews(plan.slots.query);
   }
 
-  if (/^(hi|hello|hey|namaste|नमस्ते|हेलो)/i.test(lower)) {
+  if (plan.intent === "greeting") {
     return answer(
       `Hello! I'm ${data.settings.assistantName}. How can I help you?`,
       `नमस्ते! मैं ${data.settings.assistantName} हूँ। मैं आपकी क्या मदद कर सकता हूँ?`
     );
   }
 
-  if (/what can you do|help|commands|क्या कर सकते|मदद/i.test(lower)) {
+  if (plan.intent === "help") {
     return answer(
       "Here is what I can do:\n\n" +
       "• Tell time and date\n" +
@@ -206,21 +208,21 @@ async function localAnswer(raw) {
     );
   }
 
-  if (/^(what time|time now|time please|time|समय क्या|अभी समय)/i.test(lower)) {
+  if (plan.intent === "time") {
     return new Date().toLocaleTimeString(
       currentLanguage() === "hi" ? "hi-IN" : "en-IN",
       { hour: "numeric", minute: "2-digit", second: "2-digit" }
     );
   }
 
-  if (/^(what date|today's date|date today|date|आज तारीख|आज की तारीख)/i.test(lower)) {
+  if (plan.intent === "date") {
     return new Date().toLocaleDateString(
       currentLanguage() === "hi" ? "hi-IN" : "en-IN",
       { weekday: "long", year: "numeric", month: "long", day: "numeric" }
     );
   }
 
-  const calc = text.match(/^(?:calculate|calc|solve)\s+(.+)$/i) ||
+  const calc = text.match(/^(?:calculate|calc|solve|hisab|ganit)\s+(.+)$/i) ||
     text.match(/^(\d[\d\s.+\-*/()%^]*\d|\d+)$/);
 
   if (calc) {
@@ -236,7 +238,7 @@ async function localAnswer(raw) {
   }
 
   const taskMatch = text.match(
-    /^(?:add task|task|todo|टास्क जोड़ो)\s*[:\-]?\s*(.+)$/i
+    /^(?:add task|task|todo|task banao|kaam jodo|टास्क जोड़ो)\s*[:\-]?\s*(.+)$/i
   );
 
   if (taskMatch) {
@@ -244,7 +246,7 @@ async function localAnswer(raw) {
     return answer("Task added: ", "टास्क जोड़ दिया: ") + taskMatch[1];
   }
 
-  if (/^(show|list|my)\s+(my\s+)?tasks|मेरे टास्क/i.test(lower)) {
+  if (/^(show|list|my)\s+(my\s+)?tasks|mere tasks|mere kaam|मेरे टास्क/i.test(lower)) {
     showPage("tasks");
     const pending = data.tasks.filter(task => !task.done);
 
@@ -255,7 +257,7 @@ async function localAnswer(raw) {
   }
 
   const noteMatch = text.match(/^note\s*:\s*(.+)$/i) ||
-    text.match(/^save note\s+(.+)$/i);
+    text.match(/^save note\s+(.+)$/i) || text.match(/^note (?:likho|banao)\s+(.+)$/i);
 
   if (noteMatch) {
     addNote(noteMatch[1].slice(0, 60), noteMatch[1]);
@@ -282,7 +284,7 @@ async function localAnswer(raw) {
     );
   }
 
-  if (/what do you remember|show memory|my memory|तुम्हें क्या याद है/i.test(lower)) {
+  if (plan.intent === "memory.list") {
     showPage("memory");
     return data.memories.length
       ? answer("Your saved memories:\n", "आपकी सेव की गई यादें:\n") +
@@ -292,7 +294,7 @@ async function localAnswer(raw) {
       : answer("You haven't saved any memories yet.", "अभी कोई मेमोरी सेव नहीं है।");
   }
 
-  if (/show reminders|my reminders|रिमाइंडर दिखाओ/i.test(lower)) {
+  if (plan.intent === "reminder.list") {
     showPage("reminders");
     return answer(
       `You have ${data.reminders.length} reminders.`,
@@ -307,18 +309,18 @@ async function localAnswer(raw) {
     );
   }
 
-  if (/^(search for|google|web search)\s+/i.test(text)) {
-    return searchWeb(text.replace(/^(search for|google|web search)\s*/i, ""));
+  if (plan.intent === "web.search") {
+    return searchWeb(plan.slots.query || text.replace(/^(search for|google|web search|search karo|dhundo|dhoondo)\s*/i, ""));
   }
 
-  if (/who are you|your name|तुम कौन/i.test(lower)) {
+  if (plan.intent === "identity") {
     return answer(
       `I'm ${data.settings.assistantName}, your local personal assistant. Enable the on-device AI model in Settings for open-ended questions and coding help.`,
       `मैं ${data.settings.assistantName} हूँ। सामान्य सवालों और कोडिंग सहायता के लिए Settings में ऑन-डिवाइस AI मॉडल चालू करें।`
     );
   }
 
-  if (/thank you|thanks|धन्यवाद|शुक्रिया/i.test(lower)) {
+  if (plan.intent === "thanks") {
     return answer("You're welcome!", "आपका स्वागत है!");
   }
 
