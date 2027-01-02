@@ -1054,6 +1054,66 @@ function buildHTMLCalendarReply() {
 
 /* JARVIS COMMAND BRAIN */
 
+/*
+ * Lightweight Flowise-inspired command workflow:
+ * normalize -> detect language -> classify intent -> extract slots -> validate.
+ * The workflow is deterministic, runs in the browser, and needs no API key.
+ */
+function normalizeCommandInput(value) {
+  return String(value || "").normalize("NFKC").replace(/[\\u200B-\\u200D\\uFEFF]/g, "").trim().slice(0, 4000);
+}
+
+function detectCommandLanguage(value) {
+  if (/[\\u0900-\\u097F]/.test(value)) return "hi";
+  if (/[a-z]/i.test(value)) return "en";
+  return $("language")?.value || data.settings.language || "en";
+}
+
+function classifyCommandIntent(value) {
+  const input = String(value || "").toLowerCase();
+  // Order matters: specific multi-tool requests must win over broad keywords.
+  if (/\\b(calendar)\\b/i.test(input) && /\\b(html|make|create|build|generate|design)\\b/i.test(input)) return "calendar";
+  if (/\\b(chart|graph|plot|visuali[sz]e|bar graph|line graph|pie chart)\\b|चार्ट|ग्राफ/i.test(input)) return "chart";
+  if (/\\b(weather|whether|wheather|wether|forecast)\\b|मौसम/i.test(input)) return "weather";
+  if (/\\b(news|headlines|breaking news)\\b|समाचार|खबरें|खबर/i.test(input)) return "news";
+  if (/^(what time|time now|time please|time|समय क्या|अभी समय)/i.test(input)) return "time";
+  if (/^(what date|today's date|date today|date|आज तारीख|आज की तारीख)/i.test(input)) return "date";
+  if (/\\b(calculate|calc|solve)\\b|^[0-9\\s.+*/()%^\\-]+$/.test(input)) return "calculation";
+  if (/^(add task|task|todo|टास्क जोड़ो)\\b/i.test(input)) return "task.add";
+  if (/^(show|list|my)\\s+(my\\s+)?tasks|मेरे टास्क/i.test(input)) return "task.list";
+  if (/^(note\\s*:|save note\\b)/i.test(input)) return "note.save";
+  if (/^(remember|save memory|याद रखना|याद रखो)\\b/i.test(input)) return "memory.save";
+  if (/what do you remember|show memory|my memory|तुम्हें क्या याद है/i.test(input)) return "memory.list";
+  if (/show reminders|my reminders|रिमाइंडर दिखाओ/i.test(input)) return "reminder.list";
+  if (/^(search for|google|web search)\\s+/i.test(input)) return "web.search";
+  if (/^(hi|hello|hey|namaste|नमस्ते|हेलो)\\b/i.test(input)) return "greeting";
+  if (/what can you do|help|commands|क्या कर सकते|मदद/i.test(input)) return "help";
+  if (/who are you|your name|तुम कौन/i.test(input)) return "identity";
+  if (/thank you|thanks|धन्यवाद|शुक्रिया/i.test(input)) return "thanks";
+  return "chat";
+}
+
+function buildCommandPlan(raw) {
+  const input = normalizeCommandInput(raw);
+  const language = detectCommandLanguage(input);
+  const intent = classifyCommandIntent(input);
+  const slots = {};
+  if (intent === "weather") slots.city = extractWeatherCity(input);
+  if (intent === "news") slots.query = extractNewsQuery(input);
+  if (intent === "web.search") slots.query = input.replace(/^(search for|google|web search)\\s*/i, "").trim();
+  return { input, language, intent, slots, valid: Boolean(input) };
+}
+
+async function runCommandWorkflow(raw) {
+  const plan = buildCommandPlan(raw);
+  if (!plan.valid) return { ...plan, intent: "empty" };
+  // Slot validation is explicit so a tool can ask a follow-up rather than
+  // accidentally treating a missing city/topic as a valid request.
+  if (plan.intent === "weather" && !plan.slots.city) plan.needsInput = "city";
+  if (plan.intent === "news" && !plan.slots.query) plan.slots.query = "India";
+  return plan;
+}
+
 async function localAnswer(raw) {
   const text = String(raw || "").trim();
   const lower = text.toLowerCase();
@@ -1353,14 +1413,13 @@ function isHTMLCalendarRequest(value) {
 /* SEND MESSAGE - WAITS FOR LIVE WEATHER/NEWS */
 
 async function notifyMastraBridge(userMessage, assistantReply) {
-  const lower = String(userMessage || "").toLowerCase();
-  let intent = "chat";
-  if (/weather|मौसम/.test(lower)) intent = "weather";
-  else if (/search|latest|news|खोज|समाचार/.test(lower)) intent = "search";
-  else if (/time|समय/.test(lower)) intent = "time";
-  else if (/note|याद रख|नोट/.test(lower)) intent = "note";
-  else if (/remind|reminder|याद दिला/.test(lower)) intent = "reminder";
-  else if (/code|html|javascript|python|कोड/.test(lower)) intent = "code";
+  const plan = buildCommandPlan(userMessage);
+  const intentMap = {
+    weather: "weather", news: "search", "web.search": "search",
+    time: "time", "note.save": "note", "memory.save": "note",
+    "reminder.list": "reminder", calendar: "code", chat: "chat"
+  };
+  const intent = intentMap[plan.intent] || "chat";
 
   try {
     const response = await fetch("/api/mastra/bridge", {
