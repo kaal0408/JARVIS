@@ -13,7 +13,7 @@ function normalizeCommandInput(value) {
 
 function detectCommandLanguage(value) {
   const input = String(value || "").normalize("NFKC");
-  if (/[\\u0900-\\u097F]/.test(input)) return "hi";
+  if (/[\u0900-\u097F]/.test(input)) return "hi";
 
   // Recognize common Romanized Hindi instead of treating every Latin-script
   // message as English. This lightweight detector runs fully offline.
@@ -37,21 +37,21 @@ function detectCommandLanguage(value) {
 function classifyCommandIntent(value) {
   const input = String(value || "").toLowerCase();
   // Order matters: specific multi-tool requests must win over broad keywords.
-  if (/\\b(calendar)\\b/i.test(input) && /\\b(html|make|create|build|generate|design)\\b/i.test(input)) return "calendar";
-  if (/\\b(chart|graph|plot|visuali[sz]e|bar graph|line graph|pie chart)\\b|चार्ट|ग्राफ/i.test(input)) return "chart";
-  if (/\\b(weather|whether|wheather|wether|forecast|mausam|mosam)\\b|मौसम/i.test(input)) return "weather";
-  if (/\\b(news|headlines|breaking news|khabar|khabrein|samachar)\\b|समाचार|खबरें|खबर/i.test(input)) return "news";
+  if (/\b(calendar)\b/i.test(input) && /\b(html|make|create|build|generate|design)\b/i.test(input)) return "calendar";
+  if (/\b(chart|graph|plot|visuali[sz]e|bar graph|line graph|pie chart)\b|चार्ट|ग्राफ/i.test(input)) return "chart";
+  if (/\b(weather|whether|wheather|wether|forecast|mausam|mosam)\b|मौसम/i.test(input)) return "weather";
+  if (/\b(news|headlines|breaking news|khabar|khabrein|samachar)\b|समाचार|खबरें|खबर/i.test(input)) return "news";
   if (/^(what time|time now|time please|time|samay|abhi time|kitne baje|time batao|समय क्या|अभी समय)/i.test(input)) return "time";
   if (/^(what date|today's date|date today|date|aaj ki date|aaj ki tarikh|tarikh|तारीख|आज तारीख|आज की तारीख)/i.test(input)) return "date";
-  if (/\\b(calculate|calc|solve|hisab|ganit)\\b|^[0-9\\s.+*/()%^\\-]+$/.test(input)) return "calculation";
-  if (/^(add task|task|todo|task add|kaam jodo|task banao|टास्क जोड़ो)\\b/i.test(input)) return "task.add";
-  if (/^(show|list|my)\\s+(my\\s+)?tasks|mere tasks|mere kaam|मेरे टास्क/i.test(input)) return "task.list";
-  if (/^(note\\s*:|save note\\b|note likho|note banao)/i.test(input)) return "note.save";
-  if (/^(remember|save memory|yaad rakhna|yaad rakho|याद रखना|याद रखो)\\b/i.test(input)) return "memory.save";
+  if (/\b(calculate|calc|solve|hisab|ganit)\b|^[0-9\s.+*/()%^\-]+$/.test(input)) return "calculation";
+  if (/^(add task|task|todo|task add|kaam jodo|task banao|टास्क जोड़ो)\b/i.test(input)) return "task.add";
+  if (/^(show|list|my)\s+(my\s+)?tasks|mere tasks|mere kaam|मेरे टास्क/i.test(input)) return "task.list";
+  if (/^(note\s*:|save note\b|note likho|note banao)/i.test(input)) return "note.save";
+  if (/^(remember|save memory|yaad rakhna|yaad rakho|याद रखना|याद रखो)\b/i.test(input)) return "memory.save";
   if (/what do you remember|show memory|my memory|tumhe kya yaad hai|तुम्हें क्या याद है/i.test(input)) return "memory.list";
   if (/show reminders|my reminders|reminder dikhao|mere reminders|रिमाइंडर दिखाओ/i.test(input)) return "reminder.list";
-  if (/^(search for|google|web search|search karo|dhundo|dhoondo)\\s+/i.test(input)) return "web.search";
-  if (/^(hi|hello|hey|namaste|नमस्ते|हेलो)\\b/i.test(input)) return "greeting";
+  if (/^(search for|google|web search|search karo|dhundo|dhoondo)\s+/i.test(input)) return "web.search";
+  if (/^(hi|hello|hey|namaste|नमस्ते|हेलो)\b/i.test(input)) return "greeting";
   if (/what can you do|help|commands|kya kar sakte|kaise madad|मदद/i.test(input)) return "help";
   if (/who are you|your name|tum kaun|aap kaun/i.test(input)) return "identity";
   if (/thank you|thanks|shukriya|dhanyavaad|धन्यवाद|शुक्रिया/i.test(input)) return "thanks";
@@ -60,16 +60,16 @@ function classifyCommandIntent(value) {
 
 function extractWeatherCity(value) {
   let city = String(value || "").trim()
-    .replace(/^(please\\s+)?(tell me\\s+)?(what(?:'s| is)\\s+)?(the\\s+)?/i, "")
-    .replace(/^(aaj|kal|abhi|please|plz)\\s+/i, "")
-    .replace(/^(weather|whether|wheather|wether|forecast|mausam|mosam)\\s*/i, "")
-    .replace(/^(in|for|of)\\s+/i, "")
-    .replace(/^(मौसम)\\s*/i, "")
-    .replace(/\\s+(ka|ki|ke)?\\s*(weather|mausam|mosam)\\s*(batao|batana|dikhao|kaisa hai|kaisi hai|please)?\\s*$/i, "")
-    .replace(/\\s+(batao|batana|dikhao|check karo|kaisa hai|kaisi hai)\\s*$/i, "")
-    .replace(/^(ka|ki|ke|mein|me)\\s+/i, "")
-    .replace(/\\b(today|tomorrow|now|right now|forecast)\\b/gi, "")
-    .replace(/\\b(aaj|kal|abhi)\\b/gi, "")
+    .replace(/^(please\s+)?(tell me\s+)?(what(?:'s| is)\s+)?(the\s+)?/i, "")
+    .replace(/^(aaj|kal|abhi|please|plz)\s+/i, "")
+    .replace(/^(weather|whether|wheather|wether|forecast|mausam|mosam)\s*/i, "")
+    .replace(/^(in|for|of)\s+/i, "")
+    .replace(/^(मौसम)\s*/i, "")
+    .replace(/\s+(ka|ki|ke)?\s*(weather|mausam|mosam)\s*(batao|batana|dikhao|kaisa hai|kaisi hai|please)?\s*$/i, "")
+    .replace(/\s+(batao|batana|dikhao|check karo|kaisa hai|kaisi hai)\s*$/i, "")
+    .replace(/^(ka|ki|ke|mein|me)\s+/i, "")
+    .replace(/\b(today|tomorrow|now|right now|forecast)\b/gi, "")
+    .replace(/\b(aaj|kal|abhi)\b/gi, "")
     .replace(/(आज|कल|अभी|का मौसम|की मौसम|बताओ|दिखाओ)/g, "")
     .trim()
     .replace(/[?.!,]+$/g, "")
